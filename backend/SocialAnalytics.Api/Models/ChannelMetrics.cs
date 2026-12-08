@@ -44,6 +44,8 @@ public class ChannelMetrics
     public string Niche { get; set; } = "General";
     public string ExternalChannelId { get; set; } = string.Empty;
     public string AvatarUrl { get; set; } = string.Empty;
+    public string ChannelDescription { get; set; } = string.Empty;
+    public string CountryCode { get; set; } = string.Empty;
     public string DataSource { get; set; } = "Admin";
     public bool IsVerifiedLive { get; set; }
     public DateTime? LastSyncedAt { get; set; }

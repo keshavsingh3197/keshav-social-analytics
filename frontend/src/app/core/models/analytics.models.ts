@@ -183,6 +183,39 @@ export interface MonetizationComplianceAudit {
   items: PolicyChecklistItem[];
 }
 
+export interface StudioSettingCheckItem {
+  number: number;
+  id: string;
+  act: 'Algorithm' | 'Conversion' | 'Security' | string;
+  studioPath: string;
+  title: string;
+  verdict: 'good' | 'fix' | 'verify';
+  severity: 'High' | 'Medium' | 'Security' | string;
+  channelEvidence: string;
+  fixRecommendation: string;
+  steps: string[];
+}
+
+export interface FakeSettingTipItem {
+  number: number;
+  myth: string;
+  reality: string;
+}
+
+export interface YouTubeStudioSettingsAudit {
+  scoreOutOf15: number;
+  autoFixCount: number;
+  autoGoodCount: number;
+  verifyCount: number;
+  stuckInLowViewTrap: boolean;
+  detectedLanguageHint: string;
+  summaryNote: string;
+  mobileStudioTip: string;
+  guideChannelUrl: string;
+  settings: StudioSettingCheckItem[];
+  fakeTips: FakeSettingTipItem[];
+}
+
 export interface ChannelAuditResult {
   channelHandle: string;
   healthScoreOutOf100: number;
@@ -196,6 +229,7 @@ export interface ChannelAuditResult {
   recommendedDescriptionTemplate?: string;
   recommendedPinnedComment?: string;
   complianceAudit?: MonetizationComplianceAudit | null;
+  studioSettingsAudit?: YouTubeStudioSettingsAudit | null;
   prioritySuggestions: GrowthSuggestion[];
   bestUploadTimes: string[];
   highDemandKeywords: string[];

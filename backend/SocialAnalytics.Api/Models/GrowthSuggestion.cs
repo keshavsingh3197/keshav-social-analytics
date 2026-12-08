@@ -116,6 +116,42 @@ public class MonetizationComplianceAudit
     public List<PolicyChecklistItem> Items { get; set; } = new();
 }
 
+public class StudioSettingCheckItem
+{
+    public int Number { get; set; }
+    public string Id { get; set; } = string.Empty;
+    public string Act { get; set; } = "Algorithm"; // "Algorithm", "Conversion", "Security"
+    public string StudioPath { get; set; } = string.Empty;
+    public string Title { get; set; } = string.Empty;
+    public string Verdict { get; set; } = "verify"; // "good", "fix", "verify"
+    public string Severity { get; set; } = "Medium"; // "High", "Medium", "Security"
+    public string ChannelEvidence { get; set; } = string.Empty;
+    public string FixRecommendation { get; set; } = string.Empty;
+    public List<string> Steps { get; set; } = new();
+}
+
+public class FakeSettingTipItem
+{
+    public int Number { get; set; }
+    public string Myth { get; set; } = string.Empty;
+    public string Reality { get; set; } = string.Empty;
+}
+
+public class YouTubeStudioSettingsAudit
+{
+    public int ScoreOutOf15 { get; set; }
+    public int AutoFixCount { get; set; }
+    public int AutoGoodCount { get; set; }
+    public int VerifyCount { get; set; }
+    public bool StuckInLowViewTrap { get; set; }
+    public string DetectedLanguageHint { get; set; } = "English";
+    public string SummaryNote { get; set; } = string.Empty;
+    public string MobileStudioTip { get; set; } = "On mobile? Open studio.youtube.com in Chrome Desktop Site — several settings below are hidden in the mobile Studio app.";
+    public string GuideChannelUrl { get; set; } = "https://www.youtube.com/@keshavsinghworld";
+    public List<StudioSettingCheckItem> Settings { get; set; } = new();
+    public List<FakeSettingTipItem> FakeTips { get; set; } = new();
+}
+
 public class ChannelAuditResult
 {
     public string ChannelHandle { get; set; } = string.Empty;
@@ -130,6 +166,7 @@ public class ChannelAuditResult
     public string RecommendedDescriptionTemplate { get; set; } = string.Empty;
     public string RecommendedPinnedComment { get; set; } = string.Empty;
     public MonetizationComplianceAudit? ComplianceAudit { get; set; }
+    public YouTubeStudioSettingsAudit? StudioSettingsAudit { get; set; }
     public List<GrowthSuggestion> PrioritySuggestions { get; set; } = new();
     public List<string> BestUploadTimes { get; set; } = new();
     public List<string> HighDemandKeywords { get; set; } = new();

@@ -767,6 +767,90 @@ public sealed class SocialAnalyticsTests : IDisposable
         Assert.Contains(riskyResult.DetectedIssues, i => i.Category.StartsWith("YPP Policy:", StringComparison.Ordinal));
     }
 
+    [Fact]
+    public void GrowthAdvisor_StudioSettingsAudit_FlagsLowViewTrapEmptyBioAndHindiAutoDubbing()
+    {
+        var channel = new ChannelMetrics
+        {
+            ChannelName = "New Hindi Creator",
+            ChannelHandle = "@user-12345abc",
+            Platform = SocialPlatform.YouTube,
+            Niche = "Tech & Creator Tips",
+            ChannelDescription = "",
+            CountryCode = "",
+            FollowersOrSubscribers = 180,
+            TotalViewsLast30Days = 220,
+            VideosOrPostsCount = 12,
+            RecentVideos =
+            [
+                new() { VideoId = "v1", Title = "YouTube Views Kaise Badhaye 2026", Views = 52, PublishedAt = DateTime.UtcNow.AddDays(-1), DescriptionSnippet = "No link here" },
+                new() { VideoId = "v2", Title = "YouTube Studio Settings हिंदी गाइड", Views = 61, PublishedAt = DateTime.UtcNow.AddDays(-3), DescriptionSnippet = "Watch now" },
+                new() { VideoId = "v3", Title = "50 Views Problem Kaise Solve Kare", Views = 48, PublishedAt = DateTime.UtcNow.AddDays(-6), DescriptionSnippet = "" },
+            ]
+        };
+
+        var result = GrowthAdvisorService.BuildAuditResult(
+            channel,
+            channel.ChannelHandle,
+            SocialPlatform.YouTube,
+            SocialSeedData.DefaultGrowthConfig(),
+            SocialSeedData.DefaultSuggestions(),
+            SocialSeedData.DefaultSiteConfig());
+
+        Assert.NotNull(result.StudioSettingsAudit);
+        var audit = result.StudioSettingsAudit!;
+        Assert.Equal(15, audit.Settings.Count);
+        Assert.Equal(5, audit.FakeTips.Count);
+        Assert.True(audit.StuckInLowViewTrap);
+        Assert.Equal("Hindi", audit.DetectedLanguageHint);
+        Assert.Equal("fix", audit.Settings.Single(s => s.Number == 1).Verdict);  // Made for Kids trap check
+        Assert.Equal("fix", audit.Settings.Single(s => s.Number == 4).Verdict);  // Missing country
+        Assert.Equal("fix", audit.Settings.Single(s => s.Number == 6).Verdict);  // Missing description template/links
+        Assert.Equal("fix", audit.Settings.Single(s => s.Number == 9).Verdict);  // Hindi Auto-dubbing check
+        Assert.Equal("fix", audit.Settings.Single(s => s.Number == 11).Verdict); // Empty About description
+        Assert.Equal("fix", audit.Settings.Single(s => s.Number == 13).Verdict); // Auto-generated @user handle
+        Assert.True(audit.AutoFixCount >= 6);
+    }
+
+    [Fact]
+    public void GrowthAdvisor_StudioSettingsAudit_RewardsWellConfiguredYouTubeChannelAndSkipsNonYouTube()
+    {
+        var healthy = new ChannelMetrics
+        {
+            ChannelName = "KeshavSinghWorld",
+            ChannelHandle = "@keshavsinghworld",
+            Platform = SocialPlatform.YouTube,
+            Niche = "Tech & Creator Tips",
+            ChannelDescription = "Practical YouTube growth guides, AnimStudio AI workflows, and real creator breakdowns every week.",
+            CountryCode = "IN",
+            FollowersOrSubscribers = 2500,
+            TotalViewsLast30Days = 18000,
+            VideosOrPostsCount = 45,
+            RecentVideos =
+            [
+                new() { VideoId = "a1", Title = "15 YouTube Settings Fix Now", Views = 1400, PublishedAt = DateTime.UtcNow.AddDays(-2), DescriptionSnippet = "Tools: https://studio.keshavsingh.in/" },
+                new() { VideoId = "a2", Title = "Creator Workflow Masterclass", Views = 1250, PublishedAt = DateTime.UtcNow.AddDays(-5), DescriptionSnippet = "Audit: https://social.keshavsingh.in/" },
+                new() { VideoId = "a3", Title = "Thumbnail CTR Breakdown", Views = 1600, PublishedAt = DateTime.UtcNow.AddDays(-9), DescriptionSnippet = "Hub: https://keshavsingh.in/" },
+            ]
+        };
+
+        var ytAudit = GrowthAdvisorService.BuildAuditResult(
+            healthy, healthy.ChannelHandle, SocialPlatform.YouTube,
+            SocialSeedData.DefaultGrowthConfig(), SocialSeedData.DefaultSuggestions());
+
+        Assert.NotNull(ytAudit.StudioSettingsAudit);
+        Assert.False(ytAudit.StudioSettingsAudit!.StuckInLowViewTrap);
+        Assert.Equal("good", ytAudit.StudioSettingsAudit.Settings.Single(s => s.Number == 4).Verdict);
+        Assert.Equal("good", ytAudit.StudioSettingsAudit.Settings.Single(s => s.Number == 6).Verdict);
+        Assert.Equal("good", ytAudit.StudioSettingsAudit.Settings.Single(s => s.Number == 11).Verdict);
+        Assert.Equal("good", ytAudit.StudioSettingsAudit.Settings.Single(s => s.Number == 13).Verdict);
+
+        var igAudit = GrowthAdvisorService.BuildAuditResult(
+            null, "@creator", SocialPlatform.Instagram,
+            SocialSeedData.DefaultGrowthConfig(), SocialSeedData.DefaultSuggestions());
+        Assert.Null(igAudit.StudioSettingsAudit);
+    }
+
     private static ClaimsPrincipal MakePrincipal(string userId, string role) =>
         new(new ClaimsIdentity(
         [

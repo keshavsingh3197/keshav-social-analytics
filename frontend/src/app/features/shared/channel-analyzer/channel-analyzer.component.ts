@@ -7,11 +7,12 @@ import { ChannelMetrics, ChannelSearchCandidate, SocialPlatform } from '../../..
 import { AnalyticsService } from '../../../core/services/analytics.service';
 import { AuthService } from '../../../core/services/auth.service';
 import { MonetizationPolicyAuditComponent } from '../monetization-policy-audit/monetization-policy-audit.component';
+import { StudioSettingsAuditComponent } from '../studio-settings-audit/studio-settings-audit.component';
 
 @Component({
   selector: 'app-channel-analyzer',
   standalone: true,
-  imports: [CommonModule, FormsModule, RouterLink, MonetizationPolicyAuditComponent],
+  imports: [CommonModule, FormsModule, RouterLink, MonetizationPolicyAuditComponent, StudioSettingsAuditComponent],
   template: `
     <section class="analyzer-card">
       <div class="section-header">
@@ -160,6 +161,12 @@ import { MonetizationPolicyAuditComponent } from '../monetization-policy-audit/m
             <app-monetization-policy-audit
               [audit]="compliance"
               [fullAdvisorHandle]="res.channel.channelHandle || res.channel.channelName" />
+          }
+
+          @if (res.audit.studioSettingsAudit; as studioSettings) {
+            <app-studio-settings-audit
+              [audit]="studioSettings"
+              [channelKey]="res.channel.channelHandle || res.channel.channelName" />
           }
 
           @if (res.channel.recentVideos && res.channel.recentVideos.length > 0) {
