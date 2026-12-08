@@ -85,6 +85,10 @@ public sealed partial class YouTubeLiveFetchService
             {
                 if (string.IsNullOrWhiteSpace(channel.ChannelName) && snippet.TryGetProperty("title", out var titleEl))
                     channel.ChannelName = titleEl.GetString() ?? channel.ChannelName;
+                if (snippet.TryGetProperty("description", out var descEl) && !string.IsNullOrWhiteSpace(descEl.GetString()))
+                    channel.ChannelDescription = descEl.GetString()!.Trim();
+                if (snippet.TryGetProperty("country", out var countryEl) && !string.IsNullOrWhiteSpace(countryEl.GetString()))
+                    channel.CountryCode = countryEl.GetString()!.Trim();
                 if (snippet.TryGetProperty("thumbnails", out var thumbs) &&
                     thumbs.TryGetProperty("default", out var defThumb) &&
                     defThumb.TryGetProperty("url", out var avatarEl))
@@ -190,6 +194,10 @@ public sealed partial class YouTubeLiveFetchService
             if (!string.IsNullOrWhiteSpace(title)) channel.ChannelName = title;
             if (!string.IsNullOrWhiteSpace(custom))
                 channel.ChannelHandle = custom.StartsWith('@') ? custom : $"@{custom}";
+            if (snippet.TryGetProperty("description", out var dEl) && !string.IsNullOrWhiteSpace(dEl.GetString()))
+                channel.ChannelDescription = dEl.GetString()!.Trim();
+            if (snippet.TryGetProperty("country", out var cEl) && !string.IsNullOrWhiteSpace(cEl.GetString()))
+                channel.CountryCode = cEl.GetString()!.Trim();
 
             if (snippet.TryGetProperty("thumbnails", out var thumbs) &&
                 (thumbs.TryGetProperty("high", out var thumbObj) || thumbs.TryGetProperty("default", out thumbObj)) &&
@@ -344,6 +352,12 @@ public sealed partial class YouTubeLiveFetchService
                         if (string.IsNullOrWhiteSpace(channel.ChannelName) && titleMatch.Success)
                         {
                             channel.ChannelName = WebUtility.HtmlDecode(titleMatch.Groups[1].Value);
+                        }
+
+                        var descMatch = OgDescriptionRegex().Match(html);
+                        if (string.IsNullOrWhiteSpace(channel.ChannelDescription) && descMatch.Success)
+                        {
+                            channel.ChannelDescription = WebUtility.HtmlDecode(descMatch.Groups[1].Value).Trim();
                         }
 
                         var parsedSubs = ExtractSubscriberCountFromHtml(html);
@@ -906,6 +920,9 @@ public sealed partial class YouTubeLiveFetchService
 
     [GeneratedRegex("<meta\\s+property=\"og:title\"\\s+content=\"([^\"]+)\"")]
     private static partial Regex OgTitleRegex();
+
+    [GeneratedRegex("<meta\\s+property=\"og:description\"\\s+content=\"([^\"]+)\"")]
+    private static partial Regex OgDescriptionRegex();
 
     internal static long ExtractSubscriberCountFromHtml(string html)
     {

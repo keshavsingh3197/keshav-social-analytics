@@ -125,6 +125,13 @@ public class GrowthAdvisorService
         var (stats, videoAudits) = AnalyzeRecentVideos(matchedChannel, effectiveChannelName, effectiveNiche);
         var scorePillars = BuildScorePillars(matchedChannel, config, stats);
         var complianceAudit = BuildComplianceAudit(matchedChannel, platform, stats, videoAudits);
+        var studioSettingsAudit = YouTubeStudioSettingsAuditor.Build(
+            matchedChannel,
+            platform,
+            stats.VideosAnalyzed,
+            stats.AvgViewsPerVideo,
+            stats.VideosWithLinks,
+            stats.AvgTitleLength);
         var detectedIssues = BuildDetectedIssues(matchedChannel, effectiveHandle, platform, config, siteConfig, stats, videoAudits, complianceAudit);
         var promptTemplates = BuildPromptTemplates(matchedChannel, effectiveChannelName, effectiveHandle, effectiveNiche, platform, config, siteConfig, stats, videoAudits);
         var recommendedDescription = BuildRecommendedDescriptionTemplate(effectiveChannelName, effectiveHandle, effectiveNiche, config, siteConfig);
@@ -171,6 +178,7 @@ public class GrowthAdvisorService
             RecommendedDescriptionTemplate = recommendedDescription,
             RecommendedPinnedComment = recommendedPinnedComment,
             ComplianceAudit = complianceAudit,
+            StudioSettingsAudit = studioSettingsAudit,
             PrioritySuggestions = prioritySuggestions,
             BestUploadTimes = uploadTimes,
             HighDemandKeywords = config.HighDemandKeywords

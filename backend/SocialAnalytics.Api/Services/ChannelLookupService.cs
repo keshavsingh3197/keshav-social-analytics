@@ -70,6 +70,8 @@ public sealed class ChannelLookupService
                         channel.VideosOrPostsCount = matchedHit.VideoCount;
                     if (string.IsNullOrWhiteSpace(channel.AvatarUrl) && !string.IsNullOrWhiteSpace(matchedHit.AvatarUrl))
                         channel.AvatarUrl = matchedHit.AvatarUrl;
+                    if (string.IsNullOrWhiteSpace(channel.ChannelDescription) && !string.IsNullOrWhiteSpace(matchedHit.Description))
+                        channel.ChannelDescription = matchedHit.Description.Trim();
                 }
             }
             if (!resolvedLive)
@@ -84,6 +86,8 @@ public sealed class ChannelLookupService
                     channel.AvatarUrl = top.AvatarUrl;
                     channel.ChannelUrl = top.ChannelUrl;
                     channel.FollowersOrSubscribers = top.FollowersOrSubscribers;
+                    if (!string.IsNullOrWhiteSpace(top.Description))
+                        channel.ChannelDescription = top.Description.Trim();
                     resolvedLive = await _ytFetch.EnrichChannelAsync(channel, apiKey, ct);
                 }
             }

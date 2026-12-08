@@ -9,6 +9,7 @@ import { LocaleService } from '../../core/services/locale.service';
 import { AdSlotComponent } from '../shared/ad-slot/ad-slot.component';
 import { LoadingStateComponent } from '../shared/loading/loading-state.component';
 import { MonetizationPolicyAuditComponent } from '../shared/monetization-policy-audit/monetization-policy-audit.component';
+import { StudioSettingsAuditComponent } from '../shared/studio-settings-audit/studio-settings-audit.component';
 import {
   AiPromptTemplate,
   ChannelAuditResult,
@@ -21,7 +22,7 @@ import {
 @Component({
   selector: 'app-channel-advisor',
   standalone: true,
-  imports: [CommonModule, FormsModule, RouterModule, AdSlotComponent, LoadingStateComponent, MonetizationPolicyAuditComponent],
+  imports: [CommonModule, FormsModule, RouterModule, AdSlotComponent, LoadingStateComponent, MonetizationPolicyAuditComponent, StudioSettingsAuditComponent],
   template: `
     <div class="advisor-page">
       <div class="header-box">
@@ -206,6 +207,12 @@ import {
 
         @if (audit.complianceAudit) {
           <app-monetization-policy-audit [audit]="audit.complianceAudit" />
+        }
+
+        @if (audit.studioSettingsAudit) {
+          <app-studio-settings-audit
+            [audit]="audit.studioSettingsAudit"
+            [channelKey]="audit.snapshot?.channelHandle || audit.channelHandle || 'default'" />
         }
 
         <!-- Quick-Fix Metadata, Mobile Title Preview & Funnel CTA Studio -->
