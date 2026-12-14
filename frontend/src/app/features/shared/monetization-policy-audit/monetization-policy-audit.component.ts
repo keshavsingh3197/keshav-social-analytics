@@ -18,7 +18,7 @@ const POLICY_URL = 'https://support.google.com/youtube/answer/1311392?hl=en';
         <div class="policy-head">
           <div>
             <span class="policy-kicker">YouTube Channel Monetization &amp; Recommendation Compliance</span>
-            <h3 id="policy-audit-title">🛡️ Monetization &amp; Originality Policy Audit</h3>
+            <h3 id="policy-audit-title"><span aria-hidden="true">🛡️</span> Monetization &amp; Originality Policy Audit</h3>
             <p class="policy-summary">{{ a.summaryNote }}</p>
           </div>
           <div class="policy-actions">
@@ -26,10 +26,10 @@ const POLICY_URL = 'https://support.google.com/youtube/answer/1311392?hl=en';
               {{ a.scoreOutOf100 }}/100 · {{ statusLabel(a.overallStatus) }}
             </span>
             <a [href]="a.policyUrl || defaultPolicyUrl" target="_blank" rel="noopener noreferrer" class="policy-btn primary">
-              Official YPP Rules (answer/1311392) ↗
+              Official YPP Rules (answer/1311392) <span aria-hidden="true">↗</span><span class="sr-only">(opens in a new tab)</span>
             </a>
             <a href="https://studio.youtube.com" target="_blank" rel="noopener noreferrer" class="policy-btn">
-              YouTube Studio ↗
+              YouTube Studio <span aria-hidden="true">↗</span><span class="sr-only">(opens in a new tab)</span>
             </a>
             @if (fullAdvisorHandle()) {
               <a routerLink="/advisor" [queryParams]="{ handle: fullAdvisorHandle(), platform: 'YouTube' }" class="policy-btn">
@@ -44,27 +44,26 @@ const POLICY_URL = 'https://support.google.com/youtube/answer/1311392?hl=en';
           <p>{{ locale.t('social.seedWarning.body') }}</p>
         </div>
 
-        <div class="policy-tabs" role="tablist" aria-label="Filter policy checks">
-          <button type="button" role="tab" [class.active]="filter() === 'all'" (click)="filter.set('all')">
-            All checks ({{ a.items.length }})
-          </button>
-          <button type="button" role="tab" [class.active]="filter() === 'wrong'" (click)="filter.set('wrong')">
-            ⚠️ Needs Fixing ({{ counts().wrong }})
-          </button>
-          <button type="button" role="tab" [class.active]="filter() === 'good'" (click)="filter.set('good')">
-            ✅ Doing Good ({{ counts().good }})
-          </button>
-          <button type="button" role="tab" [class.active]="filter() === 'verify'" (click)="filter.set('verify')">
-            📱 Verify Mobile / Studio ({{ counts().verify }})
-          </button>
+        <div class="chip-filters" role="group" aria-label="Filter policy checks">
+          @for (f of filters; track f.key) {
+            <button
+              type="button"
+              [class.active]="filter() === f.key"
+              [attr.aria-pressed]="filter() === f.key"
+              aria-controls="policy-audit-grid"
+              (click)="filter.set(f.key)">
+              @if (f.icon) { <span aria-hidden="true">{{ f.icon }}</span> }<span>{{ f.label }} ({{ countFor(f.key) }})</span>
+            </button>
+          }
         </div>
+        <p class="sr-only" aria-live="polite">Showing {{ visibleItems().length }} of {{ a.items.length }} policy checks.</p>
 
-        <div class="policy-grid">
+        <div class="policy-grid" id="policy-audit-grid">
           @for (item of visibleItems(); track item.id) {
             <article class="policy-item" [attr.data-verdict]="item.verdict">
               <div class="policy-item-top">
                 <span class="verdict-pill" [attr.data-verdict]="item.verdict">
-                  {{ verdictIcon(item.verdict) }} {{ verdictLabel(item.verdict) }}
+                  <span aria-hidden="true">{{ verdictIcon(item.verdict) }}</span> {{ verdictLabel(item.verdict) }}
                 </span>
                 <span class="policy-cat">{{ item.category }}</span>
               </div>
@@ -79,7 +78,12 @@ const POLICY_URL = 'https://support.google.com/youtube/answer/1311392?hl=en';
               }
             </article>
           } @empty {
-            <p class="policy-empty">No items in this filter.</p>
+            <div class="inline-empty">
+              <p>No checks match this filter.</p>
+              @if (filter() !== 'all') {
+                <button type="button" class="policy-btn" (click)="filter.set('all')">Show all checks</button>
+              }
+            </div>
           }
         </div>
       </section>
@@ -87,9 +91,10 @@ const POLICY_URL = 'https://support.google.com/youtube/answer/1311392?hl=en';
   `,
   styles: [`
     .policy-card {
-      background: #fff;
+      background: var(--surface);
       border: 1px solid #cbd5e1;
-      border-radius: 14px;
+      border-radius: var(--radius-lg);
+      box-shadow: var(--shadow-sm);
       padding: 1.15rem 1.25rem;
       display: flex;
       flex-direction: column;
@@ -108,15 +113,12 @@ const POLICY_URL = 'https://support.google.com/youtube/answer/1311392?hl=en';
     .policy-score[data-status="atrisk"] { background: #fef2f2; color: #b91c1c; border-color: #fecaca; }
     .policy-btn {
       font-size: 0.78rem; font-weight: 700; padding: 0.4rem 0.75rem; border-radius: 8px; text-decoration: none;
-      border: 1px solid #cbd5e1; background: #fff; color: #1e293b;
+      border: 1px solid #cbd5e1; background: var(--surface); color: #1e293b; cursor: pointer;
+      display: inline-flex; align-items: center; gap: 0.3rem; min-height: 36px;
+      transition: background-color 0.15s ease, border-color 0.15s ease;
     }
+    .policy-btn:hover { border-color: var(--primary); background: #eff6ff; }
     .policy-btn.primary { background: #eff6ff; border-color: #93c5fd; color: #1d4ed8; }
-    .policy-tabs { display: flex; flex-wrap: wrap; gap: 0.45rem; }
-    .policy-tabs button {
-      font-size: 0.78rem; font-weight: 600; padding: 0.35rem 0.75rem; border-radius: 999px; cursor: pointer;
-      border: 1px solid #cbd5e1; background: #f8fafc; color: #334155;
-    }
-    .policy-tabs button.active { background: #0f172a; border-color: #0f172a; color: #fff; }
     .policy-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(285px, 1fr)); gap: 0.85rem; }
     .policy-item {
       border: 1px solid #e2e8f0; border-left-width: 4px; border-radius: 10px;
@@ -146,7 +148,13 @@ const POLICY_URL = 'https://support.google.com/youtube/answer/1311392?hl=en';
     .policy-item h4 { margin: 0; font-size: 0.92rem; color: #0f172a; }
     .policy-detail { margin: 0; font-size: 0.81rem; color: #475569; line-height: 1.45; }
     .policy-steps { margin: 0.2rem 0 0; padding-left: 1.15rem; font-size: 0.79rem; color: #334155; display: flex; flex-direction: column; gap: 0.25rem; line-height: 1.4; }
-    .policy-empty { margin: 0.25rem 0; font-size: 0.84rem; color: #64748b; }
+
+    @media (max-width: 560px) {
+      .policy-card { padding: 1rem; }
+      .policy-actions { width: 100%; }
+      .policy-actions .policy-btn { flex: 1 1 auto; justify-content: center; }
+      .policy-grid { grid-template-columns: 1fr; }
+    }
   `],
 })
 export class MonetizationPolicyAuditComponent {
@@ -156,6 +164,12 @@ export class MonetizationPolicyAuditComponent {
 
   readonly defaultPolicyUrl = POLICY_URL;
   readonly filter = signal<VerdictFilter>('all');
+  readonly filters: readonly { key: VerdictFilter; icon: string; label: string }[] = [
+    { key: 'all', icon: '', label: 'All checks' },
+    { key: 'wrong', icon: '⚠️', label: 'Needs Fixing' },
+    { key: 'good', icon: '✅', label: 'Doing Good' },
+    { key: 'verify', icon: '📱', label: 'Verify Mobile / Studio' },
+  ];
 
   readonly counts = computed(() => {
     const items = this.audit()?.items ?? [];
@@ -172,6 +186,10 @@ export class MonetizationPolicyAuditComponent {
     if (f === 'all') return items;
     return items.filter((i) => i.verdict === f);
   });
+
+  countFor(key: VerdictFilter): number {
+    return key === 'all' ? (this.audit()?.items.length ?? 0) : this.counts()[key];
+  }
 
   statusLabel(status: string): string {
     switch (status) {

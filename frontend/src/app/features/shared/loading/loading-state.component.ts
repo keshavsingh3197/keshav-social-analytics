@@ -10,9 +10,13 @@ export type SocialLoadingVariant = 'spinner' | 'cards' | 'rows' | 'kpis' | 'audi
   template: `
     @if (error) {
       <div class="error-card" role="alert">
-        <span>⚠️ {{ error }}</span>
+        <span class="error-icon" aria-hidden="true">⚠️</span>
+        <div class="error-body">
+          <strong>{{ errorTitle }}</strong>
+          <span>{{ error }}</span>
+        </div>
         @if (showRetry) {
-          <button type="button" class="btn-retry" (click)="retry.emit()">🔄 Retry</button>
+          <button type="button" class="btn-retry" (click)="retry.emit()"><span aria-hidden="true">🔄</span> Retry</button>
         }
       </div>
     } @else if (variant === 'kpis') {
@@ -72,7 +76,7 @@ export type SocialLoadingVariant = 'spinner' | 'cards' | 'rows' | 'kpis' | 'audi
         }
       </div>
     } @else {
-      <div class="spinner-box" role="status" aria-busy="true">
+      <div class="spinner-box" role="status" aria-busy="true" [attr.aria-label]="label">
         <span class="mini-spin lg" aria-hidden="true"></span>
         <span>{{ label }}</span>
       </div>
@@ -175,25 +179,40 @@ export type SocialLoadingVariant = 'spinner' | 'cards' | 'rows' | 'kpis' | 'audi
     .error-card {
       background: #fef2f2;
       border: 1px solid #fecaca;
+      border-left: 4px solid var(--danger);
       color: #991b1b;
-      border-radius: 12px;
+      border-radius: var(--radius-md);
       padding: 1rem 1.2rem;
       display: flex;
       align-items: center;
-      justify-content: space-between;
       gap: 0.75rem;
       flex-wrap: wrap;
-      font-weight: 600;
     }
+    .error-icon { font-size: 1.25rem; flex: none; }
+    .error-body {
+      display: flex;
+      flex-direction: column;
+      gap: 0.15rem;
+      flex: 1 1 220px;
+      min-width: 0;
+      font-size: 0.88rem;
+      line-height: 1.45;
+      overflow-wrap: anywhere;
+    }
+    .error-body strong { font-size: 0.92rem; color: #7f1d1d; }
     .btn-retry {
-      background: #2563eb;
+      background: var(--primary);
       color: #ffffff;
       border: none;
-      border-radius: 8px;
-      padding: 0.45rem 0.9rem;
+      border-radius: var(--radius-sm);
+      padding: 0.5rem 1rem;
+      min-height: 38px;
       font-weight: 700;
       cursor: pointer;
+      flex: none;
+      transition: background-color 0.15s ease;
     }
+    .btn-retry:hover { background: var(--primary-hover); }
     @keyframes s-shimmer {
       0% { background-position: 200% 0; }
       100% { background-position: -200% 0; }
@@ -212,6 +231,7 @@ export class LoadingStateComponent {
   @Input() count = 3;
   @Input() label = 'Loading…';
   @Input() error: string | null = null;
+  @Input() errorTitle = 'Something went wrong';
   @Input() showRetry = true;
   @Output() retry = new EventEmitter<void>();
 

@@ -43,15 +43,20 @@ import {
               }
               <a routerLink="/funnel" class="btn-outline">🔗 Build Funnel Link</a>
               @if (studioPortalUrl(); as studioUrl) {
-                <a [href]="studioUrl + '/automation'" target="_blank" rel="noopener" class="btn-outline">⚡ Auto-Post Studio →</a>
+                <a [href]="studioUrl + '/automation'" target="_blank" rel="noopener noreferrer" class="btn-outline"><span aria-hidden="true">⚡</span> Auto-Post Studio <span aria-hidden="true">→</span><span class="sr-only">(opens in a new tab)</span></a>
               }
             </div>
           }
         </div>
         @if (statusBanner()) {
-          <div class="status-banner" [class.error]="statusIsError()">{{ statusBanner() }}</div>
+          <div class="status-banner" [class.error]="statusIsError()" [attr.role]="statusIsError() ? 'alert' : 'status'">
+            <span>{{ statusBanner() }}</span>
+            <button type="button" class="banner-close" (click)="statusBanner.set('')" aria-label="Dismiss message">×</button>
+          </div>
         }
       </div>
+
+      <p class="sr-only" aria-live="polite">{{ copyAnnouncement() }}</p>
 
       <!-- Channel Search / Selection Bar -->
       <div class="search-bar-card">
@@ -92,7 +97,12 @@ import {
       </div>
 
       @if (!auditResult()) {
-        <app-loading-state variant="audit" label="Analyzing channel performance &amp; generating growth plan…" />
+        <app-loading-state
+          variant="audit"
+          label="Analyzing channel performance &amp; generating growth plan…"
+          errorTitle="Couldn't load the growth audit"
+          [error]="loadError() || null"
+          (retry)="retryInitialAudit()" />
       }
 
       @if (auditResult(); as audit) {
@@ -115,8 +125,8 @@ import {
                 {{ audit.executiveSummary || ('Audit for ' + audit.channelHandle + ' computed against engagement and retention targets.') }}
               </p>
               @if (audit.snapshot?.channelUrl) {
-                <a [href]="audit.snapshot!.channelUrl" target="_blank" rel="noopener" class="ext-link">
-                  Open Channel on {{ audit.snapshot!.platform }} ↗
+                <a [href]="audit.snapshot!.channelUrl" target="_blank" rel="noopener noreferrer" class="ext-link">
+                  Open Channel on {{ audit.snapshot!.platform }} <span aria-hidden="true">↗</span><span class="sr-only">(opens in a new tab)</span>
                 </a>
               }
             </div>
@@ -338,7 +348,7 @@ import {
                     <tr>
                       <td class="vid-cell">
                         <div class="vid-title-wrap">
-                          <a [href]="v.url" target="_blank" rel="noopener" class="vid-link">{{ v.title }}</a>
+                          <a [href]="v.url" target="_blank" rel="noopener noreferrer" class="vid-link">{{ v.title }}</a>
                           <small>{{ v.publishedAt | date:'mediumDate' }}</small>
                         </div>
                       </td>
@@ -384,12 +394,14 @@ import {
               <span class="section-sub">Copy-paste ready prompts pre-injected with your real metrics, titles & keywords — use in Gemini, ChatGPT, or Claude</span>
             </div>
 
-            <div class="prompt-tabs">
+            <div class="prompt-tabs" role="group" aria-label="Prompt templates">
               @for (pt of audit.promptTemplates; track pt.id) {
                 <button
                   type="button"
                   class="prompt-tab"
                   [class.active]="selectedPromptId() === pt.id"
+                  [attr.aria-pressed]="selectedPromptId() === pt.id"
+                  aria-controls="advisor-prompt-text"
                   (click)="selectPromptTemplate(pt)">
                   <span class="pt-cat">{{ pt.category }}</span>
                   <strong>{{ pt.title }}</strong>
@@ -408,6 +420,7 @@ import {
                 </button>
               </div>
               <textarea
+                id="advisor-prompt-text"
                 rows="10"
                 aria-label="AI prompt text"
                 [ngModel]="editablePromptText()"
@@ -486,8 +499,13 @@ import {
     .header-cta-group, .input-action-row, .issue-actions, .studio-btn-row, .row-actions, .tag-cloud { display: flex; gap: 0.55rem; flex-wrap: wrap; }
     .btn-outline, .btn-secondary-sm, .btn-copy { background: #fff; color: #1e293b; border: 1px solid #cbd5e1; border-radius: 7px; padding: 0.45rem 0.85rem; font-weight: 600; font-size: 0.82rem; text-decoration: none; cursor: pointer; }
     .btn-outline:hover { border-color: #2563eb; color: #2563eb; }
-    .status-banner { margin-top: 0.75rem; padding: 0.65rem 0.95rem; border-radius: 8px; background: #ecfdf5; color: #065f46; border: 1px solid #a7f3d0; font-size: 0.88rem; font-weight: 600; }
+    .status-banner { display: flex; align-items: flex-start; justify-content: space-between; gap: 0.75rem; margin-top: 0.75rem; padding: 0.65rem 0.95rem; border-radius: 8px; background: #ecfdf5; color: #065f46; border: 1px solid #a7f3d0; font-size: 0.88rem; font-weight: 600; }
     .status-banner.error { background: #fef2f2; color: #b91c1c; border-color: #fecaca; }
+    .banner-close {
+      flex: none; background: transparent; border: none; color: inherit; cursor: pointer;
+      font-size: 1.2rem; line-height: 1; width: 32px; height: 32px; margin: -0.35rem -0.5rem -0.35rem 0; border-radius: 6px;
+    }
+    .banner-close:hover { background: rgba(15, 23, 42, 0.06); }
     .search-bar-card, .pillar-card, .sugg-card, .meta-card, .table-card { background: #fff; border: 1px solid #e2e8f0; border-radius: 12px; padding: 1.15rem; }
     .table-card { padding: 0; overflow-x: auto; }
     .studio-card, .prompt-studio-card { background: #fff; border: 1px solid #cbd5e1; border-radius: 14px; padding: 1.25rem; }
@@ -577,7 +595,8 @@ import {
     .btn-xs.ai { background: #eff6ff; border-color: #bfdbfe; color: #1d4ed8; }
     .prompt-tabs { display: grid; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); gap: 0.6rem; }
     .prompt-tab { text-align: left; background: #f8fafc; border: 1px solid #e2e8f0; border-radius: 9px; padding: 0.7rem 0.85rem; cursor: pointer; display: flex; flex-direction: column; gap: 0.18rem; }
-    .prompt-tab.active { background: #eff6ff; border-color: #2563eb; }
+    .prompt-tab:hover:not(.active) { border-color: #94a3b8; background: #f1f5f9; }
+    .prompt-tab.active { background: #eff6ff; border-color: #2563eb; box-shadow: inset 0 0 0 1px #2563eb; }
     .pt-cat { font-size: 0.68rem; font-weight: 800; text-transform: uppercase; color: #2563eb; }
     .prompt-tab strong { font-size: 0.86rem; color: #0f172a; }
     .sugg-card { display: flex; flex-direction: column; gap: 0.65rem; }
@@ -606,6 +625,9 @@ export class ChannelAdvisorComponent implements OnInit {
   readonly statusBanner = signal('');
   readonly statusIsError = signal(false);
   readonly copiedKey = signal('');
+  readonly copyAnnouncement = signal('');
+  /** Set when the very first audit (benchmark or saved channel) cannot load, so the skeleton becomes an error with retry. */
+  readonly loadError = signal('');
 
   // Quick-Fix Studio signals
   readonly activeVideoFix = signal<VideoAuditItem | null>(null);
@@ -653,16 +675,12 @@ export class ChannelAdvisorComponent implements OnInit {
           this.selectedPlatform.set(list[0].platform);
           this.runAudit(false);
         } else if (!qHandle && !active && list.length === 0) {
-          this.analytics.auditChannel('', 'YouTube').subscribe({
-            next: (res) => this.hydrateAudit(res)
-          });
+          this.loadBenchmarkAudit('YouTube');
         }
       },
       error: () => {
         if (!this.auditResult()) {
-          this.analytics.auditChannel('', 'YouTube').subscribe({
-            next: (res) => this.hydrateAudit(res)
-          });
+          this.loadBenchmarkAudit('YouTube');
         }
       }
     });
@@ -689,14 +707,13 @@ export class ChannelAdvisorComponent implements OnInit {
     const handle = this.selectedHandle().trim();
     const platform = this.selectedPlatform();
     if (!handle) {
-      this.analytics.auditChannel('', platform).subscribe({
-        next: (res) => this.hydrateAudit(res)
-      });
+      this.loadBenchmarkAudit(platform);
       return;
     }
 
     this.auditing.set(true);
     this.statusBanner.set('');
+    this.loadError.set('');
     const isSaved = this.channels().some(
       c => (c.channelHandle.toLowerCase() === handle.toLowerCase() || c.channelName.toLowerCase() === handle.toLowerCase())
         && c.platform === platform
@@ -705,7 +722,12 @@ export class ChannelAdvisorComponent implements OnInit {
     if (isSaved && !forceLiveLookup) {
       this.analytics.auditChannel(handle, platform).subscribe({
         next: (res) => { this.hydrateAudit(res); this.auditing.set(false); },
-        error: () => this.auditing.set(false)
+        error: () => {
+          this.auditing.set(false);
+          this.statusIsError.set(true);
+          this.statusBanner.set('Could not load the audit for this saved channel right now. Please try again.');
+          this.flagInitialLoadFailure();
+        }
       });
       return;
     }
@@ -722,6 +744,7 @@ export class ChannelAdvisorComponent implements OnInit {
             this.auditing.set(false);
             this.statusIsError.set(true);
             this.statusBanner.set('Could not run live lookup for that handle right now. Check the @handle spelling and try again.');
+            this.flagInitialLoadFailure();
           }
         });
       }
@@ -812,16 +835,53 @@ export class ChannelAdvisorComponent implements OnInit {
     document.getElementById('prompt-studio')?.scrollIntoView({ behavior: 'smooth' });
   }
 
+  retryInitialAudit(): void {
+    this.loadError.set('');
+    this.runAudit(false);
+  }
+
   copyText(text: string, key: string): void {
     if (!text) return;
-    navigator.clipboard?.writeText(text);
-    this.copiedKey.set(key);
-    setTimeout(() => {
-      if (this.copiedKey() === key) this.copiedKey.set('');
-    }, 2200);
+    const clipboard = typeof navigator !== 'undefined' ? navigator.clipboard : undefined;
+    if (!clipboard?.writeText) {
+      this.announceCopyFailure();
+      return;
+    }
+    clipboard.writeText(text).then(
+      () => {
+        this.copiedKey.set(key);
+        this.copyAnnouncement.set('Copied to clipboard.');
+        setTimeout(() => {
+          if (this.copiedKey() === key) this.copiedKey.set('');
+          this.copyAnnouncement.set('');
+        }, 2200);
+      },
+      () => this.announceCopyFailure()
+    );
+  }
+
+  private announceCopyFailure(): void {
+    this.statusIsError.set(true);
+    this.statusBanner.set('Copy failed — your browser blocked clipboard access. Select the text and copy it manually.');
+  }
+
+  private loadBenchmarkAudit(platform: SocialPlatform): void {
+    this.loadError.set('');
+    this.analytics.auditChannel('', platform).subscribe({
+      next: (res) => this.hydrateAudit(res),
+      error: () => this.flagInitialLoadFailure()
+    });
+  }
+
+  /** Only replaces the skeleton with an error when there is no audit on screen yet. */
+  private flagInitialLoadFailure(): void {
+    if (!this.auditResult()) {
+      this.loadError.set('The growth audit service is not responding right now. Check your connection and try again.');
+    }
   }
 
   private hydrateAudit(audit: ChannelAuditResult): void {
+    this.loadError.set('');
     this.auditResult.set(audit);
     this.draftDescription.set(audit.recommendedDescriptionTemplate ?? '');
     this.draftPinnedComment.set(audit.recommendedPinnedComment ?? '');
