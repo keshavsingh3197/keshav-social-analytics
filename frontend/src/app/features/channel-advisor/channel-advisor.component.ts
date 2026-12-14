@@ -56,10 +56,10 @@ import {
       <!-- Channel Search / Selection Bar -->
       <div class="search-bar-card">
         <div class="input-wrap">
-          <label>Select Connected Channel or Audit Any Public &#64;Handle / Channel Name</label>
+          <label for="advisor-handle">Select Connected Channel or Audit Any Public &#64;Handle / Channel Name</label>
           <div class="input-action-row">
             @if (channels().length > 0) {
-              <select (change)="selectConnectedChannel($event)" class="form-select">
+              <select (change)="selectConnectedChannel($event)" class="form-select" aria-label="Connected workspace channel">
                 <option value="">-- Connected Workspace Channels --</option>
                 @for (ch of channels(); track ch.id) {
                   <option [value]="ch.id" [selected]="ch.channelHandle.toLowerCase() === selectedHandle().toLowerCase()">
@@ -69,13 +69,15 @@ import {
               </select>
             }
             <input
+              id="advisor-handle"
               type="text"
+              autocomplete="off"
               [ngModel]="selectedHandle()"
               (ngModelChange)="selectedHandle.set($event)"
               (keyup.enter)="runAudit(true)"
               placeholder="@omkarshivbhakti or channel URL"
               class="form-input" />
-            <select [ngModel]="selectedPlatform()" (ngModelChange)="selectedPlatform.set($event)" class="form-select">
+            <select [ngModel]="selectedPlatform()" (ngModelChange)="selectedPlatform.set($event)" class="form-select" aria-label="Platform">
               <option value="YouTube">YouTube</option>
               <option value="Instagram">Instagram</option>
               <option value="Facebook">Facebook</option>
@@ -228,7 +230,7 @@ import {
               <div class="pane-head">
                 <h3>1. Mobile Title & Hook Rewriter</h3>
                 @if (audit.videoAudits?.length) {
-                  <select class="compact-select" (change)="pickVideoForFix($event)">
+                  <select class="compact-select" (change)="pickVideoForFix($event)" aria-label="Video to fix">
                     @for (v of audit.videoAudits; track v.videoId) {
                       <option [value]="v.videoId" [selected]="v.videoId === activeVideoFix()?.videoId">
                         {{ v.performanceTag }}: {{ v.title.slice(0, 44) }}{{ v.title.length > 44 ? '...' : '' }}
@@ -238,13 +240,14 @@ import {
                 }
               </div>
 
-              <label class="field-label">
+              <label class="field-label" for="advisor-draft-title">
                 Draft Title
                 <span class="char-counter" [class.over]="draftTitle().length > 55">
                   {{ draftTitle().length }} / 55 mobile safe chars
                 </span>
               </label>
               <input
+                id="advisor-draft-title"
                 type="text"
                 [ngModel]="draftTitle()"
                 (ngModelChange)="draftTitle.set($event)"
@@ -281,8 +284,9 @@ import {
             <!-- Right: Description & Pinned Comment Fixer -->
             <div class="studio-pane">
               <h3>2. Description Funnel & Pinned Comment</h3>
-              <label class="field-label">Description CTA Block (Paste at top of video description)</label>
+              <label class="field-label" for="advisor-draft-description">Description CTA Block (Paste at top of video description)</label>
               <textarea
+                id="advisor-draft-description"
                 rows="4"
                 [ngModel]="draftDescription()"
                 (ngModelChange)="draftDescription.set($event)"
@@ -294,8 +298,9 @@ import {
                 <a routerLink="/funnel" class="btn-secondary-sm">🔗 Generate Tracked URL</a>
               </div>
 
-              <label class="field-label">Engagement Pinned Comment</label>
+              <label class="field-label" for="advisor-draft-comment">Engagement Pinned Comment</label>
               <textarea
+                id="advisor-draft-comment"
                 rows="2"
                 [ngModel]="draftPinnedComment()"
                 (ngModelChange)="draftPinnedComment.set($event)"
@@ -316,16 +321,16 @@ import {
               <h2>🎬 Recent Uploads Diagnostic Audit</h2>
               <span class="section-sub">Click "Fix Title" or "Prompt" on any video to optimize underperforming packaging</span>
             </div>
-            <div class="table-card">
+            <div class="table-card" role="region" aria-label="Recent uploads diagnostic audit" tabindex="0">
               <table class="audit-table">
                 <thead>
                   <tr>
-                    <th>Video</th>
-                    <th>Format</th>
-                    <th>Views (vs Avg)</th>
-                    <th>SEO Signals</th>
-                    <th>Diagnosis</th>
-                    <th>Fix Actions</th>
+                    <th scope="col">Video</th>
+                    <th scope="col">Format</th>
+                    <th scope="col">Views (vs Avg)</th>
+                    <th scope="col">SEO Signals</th>
+                    <th scope="col">Diagnosis</th>
+                    <th scope="col">Fix Actions</th>
                   </tr>
                 </thead>
                 <tbody>
@@ -404,6 +409,7 @@ import {
               </div>
               <textarea
                 rows="10"
+                aria-label="AI prompt text"
                 [ngModel]="editablePromptText()"
                 (ngModelChange)="editablePromptText.set($event)"
                 class="prompt-textarea"></textarea>

@@ -12,18 +12,18 @@ import { LocaleService } from '../../../core/services/locale.service';
   template: `
     <header class="main-header">
       <div class="header-container">
-        <a routerLink="/" class="brand-link">
-          <div class="brand-badge">⚡ SocialPulse</div>
+        <a routerLink="/" class="brand-link" aria-label="SocialPulse home">
+          <div class="brand-badge"><span aria-hidden="true">⚡</span> SocialPulse</div>
           <span class="brand-sub">{{ brandSubtitle() }}</span>
         </a>
 
-        <nav class="nav-links">
-          <a routerLink="/dashboard" routerLinkActive="active-nav">📊 {{ locale.t('social.nav.dashboard') }}</a>
-          <a routerLink="/earnings" routerLinkActive="active-nav">💰 {{ locale.t('social.nav.earnings') }}</a>
-          <a routerLink="/advisor" routerLinkActive="active-nav">🚀 {{ locale.t('social.nav.advisor') }}</a>
-          <a routerLink="/funnel" routerLinkActive="active-nav">🎯 {{ locale.t('social.nav.funnel') }}</a>
+        <nav class="nav-links" aria-label="Primary">
+          <a routerLink="/dashboard" routerLinkActive="active-nav" ariaCurrentWhenActive="page"><span aria-hidden="true">📊</span> {{ locale.t('social.nav.dashboard') }}</a>
+          <a routerLink="/earnings" routerLinkActive="active-nav" ariaCurrentWhenActive="page"><span aria-hidden="true">💰</span> {{ locale.t('social.nav.earnings') }}</a>
+          <a routerLink="/advisor" routerLinkActive="active-nav" ariaCurrentWhenActive="page"><span aria-hidden="true">🚀</span> {{ locale.t('social.nav.advisor') }}</a>
+          <a routerLink="/funnel" routerLinkActive="active-nav" ariaCurrentWhenActive="page"><span aria-hidden="true">🎯</span> {{ locale.t('social.nav.funnel') }}</a>
           @if (auth.isAdmin()) {
-            <a routerLink="/admin" routerLinkActive="active-nav" class="admin-nav">🛡️ {{ locale.t('social.nav.admin') }}</a>
+            <a routerLink="/admin" routerLinkActive="active-nav" ariaCurrentWhenActive="page" class="admin-nav"><span aria-hidden="true">🛡️</span> {{ locale.t('social.nav.admin') }}</a>
           }
         </nav>
 
@@ -35,6 +35,8 @@ import { LocaleService } from '../../../core/services/locale.service';
                   type="button"
                   class="lang-btn"
                   [class.active]="locale.language() === lang.code"
+                  [attr.aria-pressed]="locale.language() === lang.code"
+                  [attr.aria-label]="lang.label"
                   [disabled]="!locale.canSwitch()"
                   (click)="locale.set(lang.code)"
                   [title]="lang.label">
@@ -45,13 +47,13 @@ import { LocaleService } from '../../../core/services/locale.service';
           }
           @if (auth.isAuthenticated()) {
             <div class="user-chip">
-              <span class="user-avatar">{{ auth.user()?.displayName?.charAt(0) || 'U' }}</span>
-              <span class="user-name">{{ auth.user()?.displayName }}</span>
+              <span class="user-avatar" aria-hidden="true">{{ auth.user()?.displayName?.charAt(0) || 'U' }}</span>
+              <span class="user-name" [title]="auth.user()?.displayName || ''">{{ auth.user()?.displayName }}</span>
               <span class="user-role">{{ auth.user()?.roles?.[0] || 'User' }}</span>
-              <button (click)="logout()" class="btn-logout" title="Sign out from SSO">Sign Out</button>
+              <button type="button" (click)="logout()" class="btn-logout" title="Sign out from SSO">Sign Out</button>
             </div>
           } @else {
-            <button (click)="login()" class="btn-sso-login">
+            <button type="button" (click)="login()" class="btn-sso-login">
               <span>Sign in with SSO</span>
             </button>
           }
@@ -109,8 +111,13 @@ import { LocaleService } from '../../../core/services/locale.service';
       font-size: 0.78rem;
       font-weight: 700;
       padding: 0.25rem 0.55rem;
+      min-height: 28px;
+      min-width: 32px;
       border-radius: 999px;
       cursor: pointer;
+    }
+    .lang-btn:hover:not(.active):not(:disabled) {
+      background: #e2e8f0;
     }
     .lang-btn.active {
       background: #2563eb;
@@ -126,9 +133,14 @@ import { LocaleService } from '../../../core/services/locale.service';
       color: #475569;
       font-weight: 600;
       font-size: 0.95rem;
-      padding: 0.4rem 0.6rem;
-      border-radius: 6px;
-      transition: all 0.2s ease;
+      padding: 0.45rem 0.7rem;
+      min-height: 40px;
+      display: inline-flex;
+      align-items: center;
+      gap: 0.35rem;
+      white-space: nowrap;
+      border-radius: 8px;
+      transition: color 0.2s ease, background-color 0.2s ease, border-color 0.2s ease;
     }
     .nav-links a:hover {
       color: #2563eb;
@@ -178,6 +190,10 @@ import { LocaleService } from '../../../core/services/locale.service';
       font-size: 0.85rem;
       font-weight: 600;
       color: #1e293b;
+      max-width: 14ch;
+      overflow: hidden;
+      text-overflow: ellipsis;
+      white-space: nowrap;
     }
     .user-role {
       font-size: 0.7rem;
@@ -190,12 +206,13 @@ import { LocaleService } from '../../../core/services/locale.service';
     .btn-logout {
       background: transparent;
       border: none;
-      color: #ef4444;
+      color: #dc2626;
       font-size: 0.78rem;
       font-weight: 600;
       cursor: pointer;
-      padding: 0.2rem 0.4rem;
-      border-radius: 4px;
+      padding: 0.3rem 0.5rem;
+      min-height: 32px;
+      border-radius: 6px;
     }
     .btn-logout:hover {
       background: #fee2e2;
@@ -216,7 +233,22 @@ import { LocaleService } from '../../../core/services/locale.service';
     }
     @media (max-width: 860px) {
       .header-container { flex-wrap: wrap; gap: 0.75rem; }
-      .nav-links { order: 3; width: 100%; overflow-x: auto; padding-bottom: 0.25rem; }
+      .nav-links {
+        order: 3;
+        width: 100%;
+        gap: 0.35rem;
+        overflow-x: auto;
+        padding-bottom: 0.25rem;
+        scrollbar-width: thin;
+        -webkit-overflow-scrolling: touch;
+      }
+    }
+    @media (max-width: 520px) {
+      .header-container { padding: 0.65rem 0.75rem; }
+      .brand-badge { font-size: 1.15rem; }
+      .brand-sub { display: none; }
+      .user-name, .user-role { display: none; }
+      .user-chip { padding: 0.25rem 0.4rem 0.25rem 0.3rem; }
     }
   `]
 })

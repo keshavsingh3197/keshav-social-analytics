@@ -13,10 +13,11 @@ import { EcosystemConfigService } from './core/services/ecosystem-config.service
   standalone: true,
   imports: [RouterOutlet, EcosystemBarComponent, HeaderComponent, AdSlotComponent, GlobalLoaderComponent],
   template: `
+    <a class="skip-link" href="#main-content" (click)="skipToMain($event)">Skip to main content</a>
     <app-global-loader />
     <app-ecosystem-bar />
     <app-header />
-    <main class="main-content">
+    <main id="main-content" class="main-content" tabindex="-1">
       <router-outlet />
     </main>
     <div class="footer-ad-strip">
@@ -28,11 +29,11 @@ import { EcosystemConfigService } from './core/services/ecosystem-config.service
           <strong>{{ siteBrand() }}</strong>
           <p>Live channel intelligence, creator earnings estimates & traffic conversion analytics.</p>
         </div>
-        <div class="footer-links">
+        <nav class="footer-links" aria-label="Ecosystem websites">
           @for (site of footerSites(); track site.key) {
-            <a [href]="site.url" target="_blank" rel="noopener">{{ site.icon || '🌐' }} {{ site.name }}</a>
+            <a [href]="site.url" target="_blank" rel="noopener noreferrer"><span aria-hidden="true">{{ site.icon || '🌐' }}</span> {{ site.name }}<span class="sr-only"> (opens in a new tab)</span></a>
           }
-        </div>
+        </nav>
       </div>
       <div class="footer-bottom">
         {{ copyrightNotice() }}
@@ -47,6 +48,9 @@ import { EcosystemConfigService } from './core/services/ecosystem-config.service
     }
     .main-content {
       flex: 1;
+    }
+    .main-content:focus {
+      outline: none;
     }
     .app-footer {
       background: #0f172a;
@@ -87,38 +91,34 @@ import { EcosystemConfigService } from './core/services/ecosystem-config.service
       font-size: 0.85rem;
       transition: color 0.15s;
     }
-    .footer-links a:hover {
+    .footer-links a {
+      display: inline-flex;
+      align-items: center;
+      gap: 0.3rem;
+      min-height: 32px;
+    }
+    .footer-links a:hover,
+    .footer-links a:focus-visible {
       color: #38bdf8;
+    }
+    .footer-links a:focus-visible {
+      outline-color: #38bdf8;
+    }
+    @media (max-width: 640px) {
+      .footer-container {
+        flex-direction: column;
+        align-items: flex-start;
+      }
+      .footer-links {
+        gap: 0.5rem 1rem;
+      }
     }
     .footer-bottom {
       max-width: 1300px;
       margin: 1.25rem auto 0;
       font-size: 0.8rem;
-      color: #64748b;
+      color: #94a3b8;
       text-align: center;
-    }
-    .footer-channels {
-      display: flex;
-      flex-wrap: wrap;
-      gap: 0.5rem;
-      margin-top: 0.75rem;
-    }
-    .footer-ch-pill {
-      display: inline-flex;
-      align-items: center;
-      gap: 0.35rem;
-      padding: 0.25rem 0.65rem;
-      background: #1e293b;
-      border: 1px solid #334155;
-      border-radius: 999px;
-      color: #e2e8f0;
-      text-decoration: none;
-      font-size: 0.78rem;
-      font-weight: 600;
-    }
-    .footer-ch-pill:hover {
-      border-color: #38bdf8;
-      color: #38bdf8;
     }
   `]
 })
@@ -130,6 +130,14 @@ export class AppComponent implements OnInit {
   readonly footerSites = this.ecosystem.footerSites;
   readonly copyrightNotice = this.ecosystem.copyrightNotice;
   readonly siteBrand = () => this.analytics.siteConfig()?.brandName || 'SocialPulse Analytics';
+
+  /** Move focus into <main> so keyboard and screen-reader users land on the page content. */
+  skipToMain(event: Event): void {
+    event.preventDefault();
+    const main = document.getElementById('main-content');
+    main?.focus();
+    main?.scrollIntoView();
+  }
 
   ngOnInit(): void {
     this.ecosystem.load();

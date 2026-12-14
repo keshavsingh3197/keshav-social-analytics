@@ -26,37 +26,37 @@ import {
   template: `
     <div class="dashboard-page">
       @if (adminDenied()) {
-        <div class="alert-banner">
-          <span>🛡️ <strong>Admin Access Required:</strong> Only users with the <code>Admin</code> role can open the Analytics Admin Console.</span>
-          <button type="button" (click)="dismissDenied()" class="alert-close">✕</button>
+        <div class="alert-banner" role="alert">
+          <span><span aria-hidden="true">🛡️</span> <strong>Admin Access Required:</strong> Only users with the <code>Admin</code> role can open the Analytics Admin Console.</span>
+          <button type="button" (click)="dismissDenied()" class="alert-close" aria-label="Dismiss message">✕</button>
         </div>
       }
 
       @if (analytics.backendOffline()) {
-        <div class="alert-banner warn">
+        <div class="alert-banner warn" role="status">
           <span>⚠️ Backend analytics service is waking up or unreachable right now. Live metrics will appear once connected.</span>
         </div>
       }
 
       @if (statusToast()) {
-        <div class="alert-banner info">
+        <div class="alert-banner info" role="status" aria-live="polite">
           <span>{{ statusToast() }}</span>
-          <button type="button" (click)="statusToast.set('')" class="alert-close">✕</button>
+          <button type="button" (click)="statusToast.set('')" class="alert-close" aria-label="Dismiss message">✕</button>
         </div>
       }
 
       <!-- Hero Command Banner -->
-      <section class="hero-banner">
+      <section class="hero-banner" aria-labelledby="dashboard-hero-title">
         <div class="hero-content">
           <div class="hero-badge">
-            <span class="pulse-dot"></span>
+            <span class="pulse-dot" aria-hidden="true"></span>
             @if (auth.isAuthenticated()) {
               <span>Private Workspace • {{ verifiedCount() }} / {{ channels().length }} Connected</span>
             } @else {
               <span>Instant Live Channel Analyzer • Public Creator Intelligence</span>
             }
           </div>
-          <h1>{{ locale.language() === 'hi' ? locale.t('social.hero.title') : (siteConfig()?.heroTitle || locale.t('social.hero.title')) }}</h1>
+          <h1 id="dashboard-hero-title">{{ locale.language() === 'hi' ? locale.t('social.hero.title') : (siteConfig()?.heroTitle || locale.t('social.hero.title')) }}</h1>
           <p>
             {{ locale.language() === 'hi' ? locale.t('social.hero.subtitle') : (siteConfig()?.heroSubtitle || locale.t('social.hero.subtitle')) }}
           </p>
@@ -130,15 +130,15 @@ import {
                   <strong>{{ conn.channelTitle }}</strong>
                   <span>{{ conn.channelHandle || conn.channelId }} • {{ conn.needsReconnect ? 'Reconnect needed' : 'OAuth linked' }}</span>
                 </div>
-                <button type="button" class="btn-chip" (click)="syncOAuthConnection(conn.channelId)">Sync</button>
-                <button type="button" class="btn-chip danger" (click)="disconnectOAuth(conn.channelId)">Disconnect</button>
+                <button type="button" class="btn-chip" (click)="syncOAuthConnection(conn.channelId)" [attr.aria-label]="'Sync ' + conn.channelTitle">Sync</button>
+                <button type="button" class="btn-chip danger" (click)="disconnectOAuth(conn.channelId)" [attr.aria-label]="'Disconnect ' + conn.channelTitle">Disconnect</button>
               </div>
             }
           </section>
         }
       } @else {
         <section class="empty-state-card">
-          <div class="empty-icon">🔐</div>
+          <div class="empty-icon" aria-hidden="true">🔐</div>
           <h2>Your Personal Analytics Workspace Is Private</h2>
           <p>
             Search and analyze any creator &#64;handle above right away — or sign in with SSO to connect your YouTube account,
@@ -156,7 +156,7 @@ import {
 
       @if (auth.isAuthenticated() && !loading() && channels().length === 0) {
         <section class="empty-state-card">
-          <div class="empty-icon">📡</div>
+          <div class="empty-icon" aria-hidden="true">📡</div>
           <h2>No Saved Channels in Your Workspace Yet</h2>
           <p>
             Search your YouTube &#64;handle or channel name above and click <strong>+ Save to My Channels</strong>
@@ -228,30 +228,30 @@ import {
               <h2>My Connected Channels &amp; Live Index</h2>
               <span class="section-sub">Your private synced channels and connected social accounts</span>
             </div>
-            <div class="filter-pills">
-              <button type="button" [class.active]="selectedPlatform() === 'ALL'" (click)="selectedPlatform.set('ALL')">
+            <div class="filter-pills" role="group" aria-label="Filter channels by platform">
+              <button type="button" [class.active]="selectedPlatform() === 'ALL'" [attr.aria-pressed]="selectedPlatform() === 'ALL'" (click)="selectedPlatform.set('ALL')">
                 All ({{ channels().length }})
               </button>
               @for (plat of availablePlatforms(); track plat) {
-                <button type="button" [class.active]="selectedPlatform() === plat" (click)="selectedPlatform.set(plat)">
+                <button type="button" [class.active]="selectedPlatform() === plat" [attr.aria-pressed]="selectedPlatform() === plat" (click)="selectedPlatform.set(plat)">
                   {{ getPlatformIcon(plat) }} {{ plat }}
                 </button>
               }
             </div>
           </div>
 
-          <div class="table-container">
+          <div class="table-container" role="region" aria-label="Connected channels table" tabindex="0">
             <table class="data-table">
               <thead>
                 <tr>
-                  <th>Channel / Account</th>
-                  <th>Source</th>
-                  <th>Niche</th>
-                  <th>Subscribers</th>
-                  <th>Recent / 30d Views</th>
-                  <th>Latest Videos</th>
-                  <th>RPM / Est. Rev</th>
-                  <th>Synced / Actions</th>
+                  <th scope="col">Channel / Account</th>
+                  <th scope="col">Source</th>
+                  <th scope="col">Niche</th>
+                  <th scope="col">Subscribers</th>
+                  <th scope="col">Recent / 30d Views</th>
+                  <th scope="col">Latest Videos</th>
+                  <th scope="col">RPM / Est. Rev</th>
+                  <th scope="col">Synced / Actions</th>
                 </tr>
               </thead>
               <tbody>
@@ -266,8 +266,8 @@ import {
                         }
                         <div class="channel-identity">
                           @if (channel.channelUrl) {
-                            <a [href]="channel.channelUrl" target="_blank" rel="noopener" class="ch-link">
-                              {{ channel.channelName }} ↗
+                            <a [href]="channel.channelUrl" target="_blank" rel="noopener noreferrer" class="ch-link">
+                              {{ channel.channelName }} <span aria-hidden="true">↗</span><span class="sr-only">(opens in a new tab)</span>
                             </a>
                           } @else {
                             <strong>{{ channel.channelName }}</strong>
@@ -293,8 +293,8 @@ import {
                       <div>{{ channel.lastSyncedAt ? (channel.lastSyncedAt | date:'MMM d, HH:mm') : (channel.lastUpdated | date:'MMM d') }}</div>
                       @if (!channel.isAdminOwned && auth.isAuthenticated()) {
                         <div class="row-actions">
-                          <button type="button" class="btn-chip" (click)="refreshUserChannel(channel.id)">Refresh</button>
-                          <button type="button" class="btn-chip danger" (click)="removeUserChannel(channel.id)">Remove</button>
+                          <button type="button" class="btn-chip" (click)="refreshUserChannel(channel.id)" [attr.aria-label]="'Refresh ' + channel.channelName">Refresh</button>
+                          <button type="button" class="btn-chip danger" (click)="removeUserChannel(channel.id)" [attr.aria-label]="'Remove ' + channel.channelName">Remove</button>
                         </div>
                       }
                     </td>
@@ -321,10 +321,10 @@ import {
 
           <div class="videos-grid">
             @for (vid of recentVideos().slice(0, 8); track vid.videoId) {
-              <a [href]="vid.url" target="_blank" rel="noopener" class="video-card">
+              <a [href]="vid.url" target="_blank" rel="noopener noreferrer" class="video-card">
                 <div class="thumb-wrap">
                   <img [src]="vid.thumbnailUrl" [alt]="vid.title" loading="lazy" decoding="async" />
-                  <span class="views-badge">👁 {{ vid.views | number }}</span>
+                  <span class="views-badge"><span aria-hidden="true">👁</span><span class="sr-only">Views:</span> {{ vid.views | number }}</span>
                 </div>
                 <div class="video-body">
                   <span class="vid-channel">{{ vid.channelName }} • {{ vid.channelHandle }}</span>
@@ -359,7 +359,7 @@ import {
                 <div class="promo-tag">Ecosystem App</div>
                 <h3>{{ site.icon || '🌐' }} {{ site.name }}</h3>
                 <p>{{ site.description || 'Open this connected web platform.' }}</p>
-                <a [href]="site.url" target="_blank" rel="noopener" class="btn btn-accent">Open {{ site.name }} →</a>
+                <a [href]="site.url" target="_blank" rel="noopener noreferrer" class="btn btn-accent">Open {{ site.name }} →</a>
               </div>
             }
           </div>
@@ -367,7 +367,7 @@ import {
       }
 
       <!-- Outlier & Growth Benchmarking Engine -->
-      <section id="outliers" class="outlier-section">
+      <section id="outliers" class="outlier-section" [attr.aria-busy]="outlierLoading()">
         <div class="outlier-header">
           <div>
             <h2>🚀 {{ locale.t('social.nav.outliers') }}</h2>
@@ -382,6 +382,8 @@ import {
               type="text"
               [(ngModel)]="outlierHandlesInput"
               name="outlierHandlesInput"
+              autocomplete="off"
+              [attr.aria-label]="locale.language() === 'hi' ? 'हैंडल कंपेयर करें' : 'Channel handles to benchmark'"
               [placeholder]="locale.language() === 'hi' ? '@KESHAV-ANIM-FF, @handle2 (कंपेयर करें)' : 'Benchmark @handles (e.g. @KESHAV-ANIM-FF, @handle2)'"
             />
             <button type="button" class="btn btn-chip" (click)="presetComedyOutliers()">@KESHAV-ANIM-FF</button>
@@ -417,18 +419,18 @@ import {
           </div>
 
           @if (report.channelLeaderboard.length > 0) {
-            <div class="outlier-table-wrap">
+            <div class="outlier-table-wrap" role="region" aria-label="Channel growth velocity leaderboard" tabindex="0">
               <h3>{{ locale.language() === 'hi' ? '📈 चैनल ग्रोथ वेलोसिटी लीडरबोर्ड' : '📈 Channel Growth Velocity Leaderboard' }}</h3>
               <table class="outlier-table">
                 <thead>
                   <tr>
-                    <th>{{ locale.language() === 'hi' ? 'चैनल' : 'Channel' }}</th>
-                    <th>{{ locale.language() === 'hi' ? 'सब्सक्राइबर' : 'Subscribers' }}</th>
-                    <th>{{ locale.language() === 'hi' ? 'मासिक ग्रोथ %' : 'Monthly Growth' }}</th>
-                    <th>{{ locale.t('social.kpi.viewsPerSub') }}</th>
-                    <th>{{ locale.language() === 'hi' ? 'औसत व्यू/दिन' : 'Avg Views / Day' }}</th>
-                    <th>{{ locale.language() === 'hi' ? 'आउटलायर वीडियो' : 'Outliers' }}</th>
-                    <th>{{ locale.language() === 'hi' ? 'वेलोसिटी स्कोर' : 'Velocity Score' }}</th>
+                    <th scope="col">{{ locale.language() === 'hi' ? 'चैनल' : 'Channel' }}</th>
+                    <th scope="col">{{ locale.language() === 'hi' ? 'सब्सक्राइबर' : 'Subscribers' }}</th>
+                    <th scope="col">{{ locale.language() === 'hi' ? 'मासिक ग्रोथ %' : 'Monthly Growth' }}</th>
+                    <th scope="col">{{ locale.t('social.kpi.viewsPerSub') }}</th>
+                    <th scope="col">{{ locale.language() === 'hi' ? 'औसत व्यू/दिन' : 'Avg Views / Day' }}</th>
+                    <th scope="col">{{ locale.language() === 'hi' ? 'आउटलायर वीडियो' : 'Outliers' }}</th>
+                    <th scope="col">{{ locale.language() === 'hi' ? 'वेलोसिटी स्कोर' : 'Velocity Score' }}</th>
                   </tr>
                 </thead>
                 <tbody>
@@ -456,7 +458,7 @@ import {
               <h3>{{ locale.language() === 'hi' ? '🔥 टॉप आउटलायर वीडियो (व्यूज़ / सब्सक्राइबर अनुसार)' : '🔥 Top Breakout Outlier Videos' }}</h3>
               <div class="outlier-grid">
                 @for (ov of report.topOutlierVideos.slice(0, 8); track ov.videoId + ov.title) {
-                  <a class="outlier-card" [href]="ov.url || '#outliers'" [target]="ov.url ? '_blank' : '_self'" rel="noopener">
+                  <a class="outlier-card" [href]="ov.url || '#outliers'" [target]="ov.url ? '_blank' : '_self'" rel="noopener noreferrer">
                     <div class="outlier-card-top">
                       <span class="tier-pill" [class.viral]="ov.outlierTier === 'Viral Outlier'" [class.strong]="ov.outlierTier === 'Strong Breakout'">
                         {{ ov.outlierTier }}
@@ -890,7 +892,7 @@ import {
     .outlier-header h2{margin:0 0 .2rem;font-size:1.25rem;color:#0f172a}
     .outlier-header p{margin:0;font-size:.86rem;color:#64748b;max-width:580px}
     .outlier-controls{display:flex;gap:.45rem;flex-wrap:wrap;align-items:center}
-    .outlier-controls input{min-width:220px;padding:.48rem .75rem;border:1px solid #cbd5e1;border-radius:8px;font-size:.85rem}
+    .outlier-controls input{flex:1 1 220px;min-width:0;padding:.48rem .75rem;border:1px solid #cbd5e1;border-radius:8px;font-size:.85rem}
     .outlier-kpis,.outlier-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:.8rem}
     .outlier-kpi,.outlier-card{background:#f8fafc;border:1px solid #e2e8f0;border-radius:12px;padding:.85rem;display:flex;flex-direction:column;gap:.3rem}
     .kpi-label,.tier-pill,.format-tag{font-size:.71rem;font-weight:700}
