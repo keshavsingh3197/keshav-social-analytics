@@ -18,8 +18,9 @@ import { EcosystemConfigService } from '../../../core/services/ecosystem-config.
                  [attr.rel]="site.key === 'social' ? null : 'noopener'"
                  class="eco-link"
                  [class.active]="site.key === 'social'"
+                 [attr.aria-current]="site.key === 'social' ? 'page' : null"
                  [class.admin-pill]="site.key === 'admin'">
-                <span>{{ site.icon || '🌐' }}</span>
+                <span aria-hidden="true">{{ site.icon || '🌐' }}</span>
                 <span>{{ site.name }}</span>
               </a>
             }
@@ -28,7 +29,7 @@ import { EcosystemConfigService } from '../../../core/services/ecosystem-config.
             <div class="eco-channels">
               @for (ch of channels(); track ch.key) {
                 <a [href]="ch.url" target="_blank" rel="noopener" class="eco-channel-pill">
-                  <span>▶️</span>
+                  <span aria-hidden="true">▶️</span>
                   <span>{{ ch.handle || ch.name }}</span>
                 </a>
               }
@@ -56,7 +57,7 @@ import { EcosystemConfigService } from '../../../core/services/ecosystem-config.
     }
     .eco-label {
       font-weight: 600;
-      color: #64748b;
+      color: #94a3b8;
       letter-spacing: 0.03em;
       text-transform: uppercase;
       font-size: 0.72rem;

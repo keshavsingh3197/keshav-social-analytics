@@ -33,10 +33,12 @@ import {
       }
 
       <div class="handle-autofill-bar">
-        <span class="preset-lbl">🔍 Auto-fill from any &#64;handle or Channel URL:</span>
+        <label class="preset-lbl" for="earn-lookup-handle">🔍 Auto-fill from any &#64;handle or Channel URL:</label>
         <form class="autofill-form" (ngSubmit)="autoFillFromHandle()">
           <input
             type="text"
+            id="earn-lookup-handle"
+            autocomplete="off"
             [(ngModel)]="lookupHandle"
             name="lookupHandle"
             placeholder="Enter @handle or YouTube URL (e.g. @mkbhd)"
@@ -86,8 +88,8 @@ import {
           </div>
 
           <div class="control-group">
-            <label>Content Niche</label>
-            <select [ngModel]="request().niche" (ngModelChange)="onNicheChange($event)" class="form-input">
+            <label for="earn-niche">Content Niche</label>
+            <select id="earn-niche" [ngModel]="request().niche" (ngModelChange)="onNicheChange($event)" class="form-input">
               @for (niche of niches(); track niche.id) {
                 <option [value]="niche.name">
                   {{ niche.name }} (RPM: \${{ niche.minRpmUsd }} - \${{ niche.maxRpmUsd }})
@@ -98,10 +100,10 @@ import {
 
           <div class="control-group">
             <div class="label-row">
-              <label>Monthly Traffic / Views</label>
+              <label for="earn-monthlyViews">Monthly Traffic / Views</label>
               <span class="val-highlight">{{ request().monthlyViews | number }} views</span>
             </div>
-            <input 
+            <input id="earn-monthlyViews" 
               type="range" 
               min="10000" 
               max="2000000" 
@@ -113,10 +115,10 @@ import {
 
           <div class="control-group">
             <div class="label-row">
-              <label>Estimated RPM (Ad Revenue per 1,000 views)</label>
+              <label for="earn-estimatedRpm">Estimated RPM (Ad Revenue per 1,000 views)</label>
               <span class="val-highlight">\${{ request().estimatedRpm }}</span>
             </div>
-            <input 
+            <input id="earn-estimatedRpm" 
               type="range" 
               min="0.5" 
               max="15.0" 
@@ -128,10 +130,10 @@ import {
 
           <div class="control-group">
             <div class="label-row">
-              <label>Monthly Sponsorship Deals</label>
+              <label for="earn-monthlySponsorshipDeals">Monthly Sponsorship Deals</label>
               <span class="val-highlight">{{ request().monthlySponsorshipDeals }} deal(s)</span>
             </div>
-            <input 
+            <input id="earn-monthlySponsorshipDeals" 
               type="range" 
               min="0" 
               max="6" 
@@ -142,8 +144,8 @@ import {
           </div>
 
           <div class="control-group">
-            <label>Avg Sponsorship Deal Payout ($)</label>
-            <input 
+            <label for="earn-avgSponsorshipRate">Avg Sponsorship Deal Payout ($)</label>
+            <input id="earn-avgSponsorshipRate" 
               type="number" 
               [ngModel]="request().avgSponsorshipRate" 
               (ngModelChange)="updateNumericField('avgSponsorshipRate', $event)" 
@@ -152,10 +154,10 @@ import {
 
           <div class="control-group">
             <div class="label-row">
-              <label>Affiliate / Sibling Website Conversion (%)</label>
+              <label for="earn-affiliateConversionRatePercentage">Affiliate / Sibling Website Conversion (%)</label>
               <span class="val-highlight">{{ request().affiliateConversionRatePercentage }}%</span>
             </div>
-            <input 
+            <input id="earn-affiliateConversionRatePercentage" 
               type="range" 
               min="0.1" 
               max="2.5" 

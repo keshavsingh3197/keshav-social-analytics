@@ -24,7 +24,7 @@ import { StudioSettingsAuditComponent } from '../studio-settings-audit/studio-se
       </div>
 
       <form class="analyzer-form" (ngSubmit)="analyzeChannel()">
-        <select [(ngModel)]="lookupPlatform" name="lookupPlatform" class="form-select">
+        <select [(ngModel)]="lookupPlatform" name="lookupPlatform" class="form-select" aria-label="Platform">
           <option value="YouTube">▶ YouTube</option>
           <option value="Instagram">📸 Instagram</option>
           <option value="Facebook">👥 Facebook</option>
@@ -38,12 +38,13 @@ import { StudioSettingsAuditComponent } from '../studio-settings-audit/studio-se
             type="text"
             [(ngModel)]="lookupQuery"
             name="lookupQuery"
+            aria-label="Channel name, handle or URL"
             (ngModelChange)="onSearchInput($event)"
             placeholder="Search YouTube channel name or paste @handle / URL (e.g. @veritasium)"
             class="form-input"
             autocomplete="off" />
           @if (searchingCandidates()) {
-            <span class="input-spinner">Searching...</span>
+            <span class="input-spinner" role="status">Searching...</span>
           }
 
           @if (searchCandidates().length > 0) {
@@ -70,6 +71,7 @@ import { StudioSettingsAuditComponent } from '../studio-settings-audit/studio-se
           type="text"
           [(ngModel)]="lookupNiche"
           name="lookupNiche"
+          aria-label="Niche (optional)"
           placeholder="Optional niche (e.g. Tech, Finance)"
           class="form-input niche-input" />
 

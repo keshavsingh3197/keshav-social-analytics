@@ -33,7 +33,7 @@ type AdminTab = 'channels' | 'funnels' | 'growth' | 'earnings' | 'site';
   template: `
     <div class="admin-page">
       @if (!auth.isAdmin()) {
-        <div class="denied-card">
+        <div class="denied-card" role="alert">
           <h1>🛡️ Admin Access Required</h1>
           <p>Only users holding the <strong>Admin</strong> role can access Social Analytics management.</p>
           <button (click)="auth.loginRedirect()" class="btn-primary">Sign in with SSO</button>
@@ -62,9 +62,9 @@ type AdminTab = 'channels' | 'funnels' | 'growth' | 'earnings' | 'site';
         </section>
 
         @if (feedback(); as fb) {
-          <div class="feedback-bar" [class.error]="fb.isError">
+          <div class="feedback-bar" [class.error]="fb.isError" [attr.role]="fb.isError ? 'alert' : 'status'">
             <span>{{ fb.message }}</span>
-            <button type="button" (click)="feedback.set(null)">✕</button>
+            <button type="button" (click)="feedback.set(null)" aria-label="Dismiss message">✕</button>
           </div>
         }
 
@@ -73,20 +73,20 @@ type AdminTab = 'channels' | 'funnels' | 'growth' | 'earnings' | 'site';
         }
 
         <!-- Tab Switcher -->
-        <nav class="tab-bar">
-          <button [class.active]="activeTab() === 'channels'" (click)="activeTab.set('channels')">
+        <nav class="tab-bar" aria-label="Admin sections">
+          <button type="button" [class.active]="activeTab() === 'channels'" [attr.aria-pressed]="activeTab() === 'channels'" (click)="activeTab.set('channels')">
             📺 Channels ({{ channels().length }})
           </button>
-          <button [class.active]="activeTab() === 'funnels'" (click)="activeTab.set('funnels')">
+          <button type="button" [class.active]="activeTab() === 'funnels'" [attr.aria-pressed]="activeTab() === 'funnels'" (click)="activeTab.set('funnels')">
             🎯 Funnels ({{ funnels().length }})
           </button>
-          <button [class.active]="activeTab() === 'growth'" (click)="activeTab.set('growth')">
+          <button type="button" [class.active]="activeTab() === 'growth'" [attr.aria-pressed]="activeTab() === 'growth'" (click)="activeTab.set('growth')">
             🚀 Growth Advisor ({{ suggestions().length }})
           </button>
-          <button [class.active]="activeTab() === 'earnings'" (click)="activeTab.set('earnings')">
+          <button type="button" [class.active]="activeTab() === 'earnings'" [attr.aria-pressed]="activeTab() === 'earnings'" (click)="activeTab.set('earnings')">
             💰 Earnings Benchmarks
           </button>
-          <button [class.active]="activeTab() === 'site'" (click)="openSiteTab()">
+          <button type="button" [class.active]="activeTab() === 'site'" [attr.aria-pressed]="activeTab() === 'site'" (click)="openSiteTab()">
             ⚙️ Site &amp; Global Ecosystem
           </button>
         </nav>
@@ -119,16 +119,16 @@ type AdminTab = 'channels' | 'funnels' | 'growth' | 'earnings' | 'site';
             <h2>{{ channelForm.id ? 'Edit Channel' : 'Add Social Channel / Page' }}</h2>
             <div class="form-grid">
               <div class="field">
-                <label>Channel Name</label>
-                <input [(ngModel)]="channelForm.channelName" placeholder="Channel display name" />
+                <label for="sa-channelForm-channelName">Channel Name</label>
+                <input id="sa-channelForm-channelName" [(ngModel)]="channelForm.channelName" placeholder="Channel display name" />
               </div>
               <div class="field">
-                <label>Handle / Slug</label>
-                <input [(ngModel)]="channelForm.channelHandle" placeholder="@handle" />
+                <label for="sa-channelForm-channelHandle">Handle / Slug</label>
+                <input id="sa-channelForm-channelHandle" [(ngModel)]="channelForm.channelHandle" placeholder="@handle" />
               </div>
               <div class="field">
-                <label>Platform</label>
-                <select [(ngModel)]="channelForm.platform">
+                <label for="sa-channelForm-platform">Platform</label>
+                <select id="sa-channelForm-platform" [(ngModel)]="channelForm.platform">
                   <option value="YouTube">YouTube</option>
                   <option value="Instagram">Instagram</option>
                   <option value="Facebook">Facebook</option>
@@ -138,44 +138,44 @@ type AdminTab = 'channels' | 'funnels' | 'growth' | 'earnings' | 'site';
                 </select>
               </div>
               <div class="field">
-                <label>Niche</label>
-                <input [(ngModel)]="channelForm.niche" placeholder="AI, Animation & Dev" />
+                <label for="sa-channelForm-niche">Niche</label>
+                <input id="sa-channelForm-niche" [(ngModel)]="channelForm.niche" placeholder="AI, Animation & Dev" />
               </div>
               <div class="field">
-                <label>Subscribers / Followers</label>
-                <input type="number" [(ngModel)]="channelForm.followersOrSubscribers" />
+                <label for="sa-channelForm-followersOrSubscribers">Subscribers / Followers</label>
+                <input type="number" id="sa-channelForm-followersOrSubscribers" [(ngModel)]="channelForm.followersOrSubscribers" />
               </div>
               <div class="field">
-                <label>30-Day Views</label>
-                <input type="number" [(ngModel)]="channelForm.totalViewsLast30Days" />
+                <label for="sa-channelForm-totalViewsLast30Days">30-Day Views</label>
+                <input type="number" id="sa-channelForm-totalViewsLast30Days" [(ngModel)]="channelForm.totalViewsLast30Days" />
               </div>
               <div class="field">
-                <label>Engagement (%)</label>
-                <input type="number" step="0.1" [(ngModel)]="channelForm.engagementRatePercentage" />
+                <label for="sa-channelForm-engagementRatePercentage">Engagement (%)</label>
+                <input type="number" step="0.1" id="sa-channelForm-engagementRatePercentage" [(ngModel)]="channelForm.engagementRatePercentage" />
               </div>
               <div class="field">
-                <label>Avg Watch Duration (mins)</label>
-                <input type="number" step="0.1" [(ngModel)]="channelForm.averageViewDurationMinutes" />
+                <label for="sa-channelForm-averageViewDurationMinutes">Avg Watch Duration (mins)</label>
+                <input type="number" step="0.1" id="sa-channelForm-averageViewDurationMinutes" [(ngModel)]="channelForm.averageViewDurationMinutes" />
               </div>
               <div class="field">
-                <label>Posts / Videos</label>
-                <input type="number" [(ngModel)]="channelForm.videosOrPostsCount" />
+                <label for="sa-channelForm-videosOrPostsCount">Posts / Videos</label>
+                <input type="number" id="sa-channelForm-videosOrPostsCount" [(ngModel)]="channelForm.videosOrPostsCount" />
               </div>
               <div class="field">
-                <label>Monthly Growth (%)</label>
-                <input type="number" step="0.1" [(ngModel)]="channelForm.growthRateMonthlyPercentage" />
+                <label for="sa-channelForm-growthRateMonthlyPercentage">Monthly Growth (%)</label>
+                <input type="number" step="0.1" id="sa-channelForm-growthRateMonthlyPercentage" [(ngModel)]="channelForm.growthRateMonthlyPercentage" />
               </div>
               <div class="field">
-                <label>RPM (USD)</label>
-                <input type="number" step="0.01" [(ngModel)]="channelForm.rpmUsd" />
+                <label for="sa-channelForm-rpmUsd">RPM (USD)</label>
+                <input type="number" step="0.01" id="sa-channelForm-rpmUsd" [(ngModel)]="channelForm.rpmUsd" />
               </div>
               <div class="field">
-                <label>Est. Monthly Revenue (USD)</label>
-                <input type="number" step="0.01" [(ngModel)]="channelForm.estimatedMonthlyRevenue" />
+                <label for="sa-channelForm-estimatedMonthlyRevenue">Est. Monthly Revenue (USD)</label>
+                <input type="number" step="0.01" id="sa-channelForm-estimatedMonthlyRevenue" [(ngModel)]="channelForm.estimatedMonthlyRevenue" />
               </div>
               <div class="field field-wide">
-                <label>Channel URL</label>
-                <input [(ngModel)]="channelForm.channelUrl" placeholder="https://www.youtube.com/@handle" />
+                <label for="sa-channelForm-channelUrl">Channel URL</label>
+                <input id="sa-channelForm-channelUrl" [(ngModel)]="channelForm.channelUrl" placeholder="https://www.youtube.com/@handle" />
               </div>
               <div class="field checkbox-field">
                 <label>
@@ -188,18 +188,18 @@ type AdminTab = 'channels' | 'funnels' | 'growth' | 'earnings' | 'site';
               <button (click)="resetChannelForm()" class="btn-secondary">Reset Form</button>
             </div>
 
-            <div class="table-wrap">
+            <div class="table-wrap" role="region" aria-label="Channels table" tabindex="0">
               <table class="admin-table">
                 <thead>
                   <tr>
-                    <th>Channel</th>
-                    <th>Platform / Source</th>
-                    <th>Views (30d)</th>
-                    <th>Followers</th>
-                    <th>Live Videos</th>
-                    <th>Est. Rev</th>
-                    <th>Status</th>
-                    <th>Actions</th>
+                    <th scope="col">Channel</th>
+                    <th scope="col">Platform / Source</th>
+                    <th scope="col">Views (30d)</th>
+                    <th scope="col">Followers</th>
+                    <th scope="col">Live Videos</th>
+                    <th scope="col">Est. Rev</th>
+                    <th scope="col">Status</th>
+                    <th scope="col">Actions</th>
                   </tr>
                 </thead>
                 <tbody>
@@ -233,28 +233,28 @@ type AdminTab = 'channels' | 'funnels' | 'growth' | 'earnings' | 'site';
             <h2>{{ funnelForm.id ? 'Edit Funnel Campaign' : 'Create Traffic Funnel' }}</h2>
             <div class="form-grid">
               <div class="field">
-                <label>Campaign Title</label>
-                <input [(ngModel)]="funnelForm.title" placeholder="AnimStudio AI Promotion" />
+                <label for="sa-funnelForm-title">Campaign Title</label>
+                <input id="sa-funnelForm-title" [(ngModel)]="funnelForm.title" placeholder="AnimStudio AI Promotion" />
               </div>
               <div class="field">
-                <label>Source Platform</label>
-                <input [(ngModel)]="funnelForm.sourcePlatform" placeholder="YouTube Description" />
+                <label for="sa-funnelForm-sourcePlatform">Source Platform</label>
+                <input id="sa-funnelForm-sourcePlatform" [(ngModel)]="funnelForm.sourcePlatform" placeholder="YouTube Description" />
               </div>
               <div class="field">
-                <label>Destination URL</label>
-                <input [(ngModel)]="funnelForm.destinationUrl" placeholder="https://..." />
+                <label for="sa-funnelForm-destinationUrl">Destination URL</label>
+                <input id="sa-funnelForm-destinationUrl" [(ngModel)]="funnelForm.destinationUrl" placeholder="https://..." />
               </div>
               <div class="field">
-                <label>Tracking Slug</label>
-                <input [(ngModel)]="funnelForm.trackingSlug" placeholder="campaign-slug" />
+                <label for="sa-funnelForm-trackingSlug">Tracking Slug</label>
+                <input id="sa-funnelForm-trackingSlug" [(ngModel)]="funnelForm.trackingSlug" placeholder="campaign-slug" />
               </div>
               <div class="field">
-                <label>Total Clicks</label>
-                <input type="number" [(ngModel)]="funnelForm.totalClicks" />
+                <label for="sa-funnelForm-totalClicks">Total Clicks</label>
+                <input type="number" id="sa-funnelForm-totalClicks" [(ngModel)]="funnelForm.totalClicks" />
               </div>
               <div class="field">
-                <label>Conversions</label>
-                <input type="number" [(ngModel)]="funnelForm.conversions" />
+                <label for="sa-funnelForm-conversions">Conversions</label>
+                <input type="number" id="sa-funnelForm-conversions" [(ngModel)]="funnelForm.conversions" />
               </div>
               <div class="field checkbox-field">
                 <label><input type="checkbox" [(ngModel)]="funnelForm.isActive" /> Active Campaign</label>
@@ -265,16 +265,16 @@ type AdminTab = 'channels' | 'funnels' | 'growth' | 'earnings' | 'site';
               <button (click)="resetFunnelForm()" class="btn-secondary">Reset Form</button>
             </div>
 
-            <div class="table-wrap">
+            <div class="table-wrap" role="region" aria-label="Funnels table" tabindex="0">
               <table class="admin-table">
                 <thead>
                   <tr>
-                    <th>Title</th>
-                    <th>Slug</th>
-                    <th>Target</th>
-                    <th>Clicks / Conv</th>
-                    <th>Status</th>
-                    <th>Actions</th>
+                    <th scope="col">Title</th>
+                    <th scope="col">Slug</th>
+                    <th scope="col">Target</th>
+                    <th scope="col">Clicks / Conv</th>
+                    <th scope="col">Status</th>
+                    <th scope="col">Actions</th>
                   </tr>
                 </thead>
                 <tbody>
@@ -304,24 +304,24 @@ type AdminTab = 'channels' | 'funnels' | 'growth' | 'earnings' | 'site';
             <h2>{{ suggestionForm.id ? 'Edit Recommendation Rule' : 'Add Growth Recommendation Rule' }}</h2>
             <div class="form-grid">
               <div class="field">
-                <label>Category</label>
-                <input [(ngModel)]="suggestionForm.category" placeholder="Retention & Drop-off Fix" />
+                <label for="sa-suggestionForm-category">Category</label>
+                <input id="sa-suggestionForm-category" [(ngModel)]="suggestionForm.category" placeholder="Retention & Drop-off Fix" />
               </div>
               <div class="field">
-                <label>Title</label>
-                <input [(ngModel)]="suggestionForm.title" placeholder="Optimize First 30 Seconds" />
+                <label for="sa-suggestionForm-title">Title</label>
+                <input id="sa-suggestionForm-title" [(ngModel)]="suggestionForm.title" placeholder="Optimize First 30 Seconds" />
               </div>
               <div class="field">
-                <label>Impact</label>
-                <select [(ngModel)]="suggestionForm.impact">
+                <label for="sa-suggestionForm-impact">Impact</label>
+                <select id="sa-suggestionForm-impact" [(ngModel)]="suggestionForm.impact">
                   <option value="High">High</option>
                   <option value="Medium">Medium</option>
                   <option value="Low">Low</option>
                 </select>
               </div>
               <div class="field">
-                <label>Applicable Platform</label>
-                <select [(ngModel)]="suggestionForm.applicablePlatform">
+                <label for="sa-suggestionForm-applicablePlatform">Applicable Platform</label>
+                <select id="sa-suggestionForm-applicablePlatform" [(ngModel)]="suggestionForm.applicablePlatform">
                   <option value="YouTube">YouTube</option>
                   <option value="Instagram">Instagram</option>
                   <option value="Facebook">Facebook</option>
@@ -330,16 +330,16 @@ type AdminTab = 'channels' | 'funnels' | 'growth' | 'earnings' | 'site';
                 </select>
               </div>
               <div class="field">
-                <label>Estimated Gain</label>
-                <input [(ngModel)]="suggestionForm.estimatedGain" placeholder="+24% Retention" />
+                <label for="sa-suggestionForm-estimatedGain">Estimated Gain</label>
+                <input id="sa-suggestionForm-estimatedGain" [(ngModel)]="suggestionForm.estimatedGain" placeholder="+24% Retention" />
               </div>
               <div class="field field-wide">
-                <label>Description</label>
-                <input [(ngModel)]="suggestionForm.description" />
+                <label for="sa-suggestionForm-description">Description</label>
+                <input id="sa-suggestionForm-description" [(ngModel)]="suggestionForm.description" />
               </div>
               <div class="field field-wide">
-                <label>Action Item</label>
-                <input [(ngModel)]="suggestionForm.actionItem" />
+                <label for="sa-suggestionForm-actionItem">Action Item</label>
+                <input id="sa-suggestionForm-actionItem" [(ngModel)]="suggestionForm.actionItem" />
               </div>
             </div>
             <div class="btn-row">
@@ -347,15 +347,15 @@ type AdminTab = 'channels' | 'funnels' | 'growth' | 'earnings' | 'site';
               <button (click)="resetSuggestionForm()" class="btn-secondary">Reset</button>
             </div>
 
-            <div class="table-wrap">
+            <div class="table-wrap" role="region" aria-label="Growth suggestions table" tabindex="0">
               <table class="admin-table">
                 <thead>
                   <tr>
-                    <th>Title</th>
-                    <th>Platform</th>
-                    <th>Impact</th>
-                    <th>Gain</th>
-                    <th>Actions</th>
+                    <th scope="col">Title</th>
+                    <th scope="col">Platform</th>
+                    <th scope="col">Impact</th>
+                    <th scope="col">Gain</th>
+                    <th scope="col">Actions</th>
                   </tr>
                 </thead>
                 <tbody>
@@ -379,21 +379,21 @@ type AdminTab = 'channels' | 'funnels' | 'growth' | 'earnings' | 'site';
             <h2>Algorithmic Targets, Upload Times &amp; Keywords</h2>
             <div class="form-grid">
               <div class="field">
-                <label>Target Engagement (%)</label>
-                <input type="number" step="0.1" [(ngModel)]="growthConfigForm.targetEngagementPercent" />
+                <label for="sa-growthConfigForm-targetEngagementPercent">Target Engagement (%)</label>
+                <input type="number" step="0.1" id="sa-growthConfigForm-targetEngagementPercent" [(ngModel)]="growthConfigForm.targetEngagementPercent" />
               </div>
               <div class="field">
-                <label>Target Avg Watch Duration (mins)</label>
-                <input type="number" step="0.1" [(ngModel)]="growthConfigForm.targetAvgWatchMinutes" />
+                <label for="sa-growthConfigForm-targetAvgWatchMinutes">Target Avg Watch Duration (mins)</label>
+                <input type="number" step="0.1" id="sa-growthConfigForm-targetAvgWatchMinutes" [(ngModel)]="growthConfigForm.targetAvgWatchMinutes" />
               </div>
               <div class="field field-wide">
-                <label>High-Demand Keywords (comma separated)</label>
-                <input [(ngModel)]="keywordsCsv" placeholder="AI animation tools, Hindu panchang today" />
+                <label for="sa-keywordsCsv">High-Demand Keywords (comma separated)</label>
+                <input id="sa-keywordsCsv" [(ngModel)]="keywordsCsv" placeholder="AI animation tools, Hindu panchang today" />
               </div>
               @for (entry of uploadTimeEntries; track entry.platform) {
                 <div class="field">
-                  <label>{{ entry.platform }} Best Time Window</label>
-                  <input [(ngModel)]="entry.window" />
+                  <label [attr.for]="'sa-entry-window-' + $index">{{ entry.platform }} Best Time Window</label>
+                  <input [attr.id]="'sa-entry-window-' + $index" [(ngModel)]="entry.window" />
                 </div>
               }
             </div>
@@ -411,12 +411,12 @@ type AdminTab = 'channels' | 'funnels' | 'growth' | 'earnings' | 'site';
               @for (b of earningsForm.platformBenchmarks; track $index) {
                 <div class="subcard">
                   <div class="form-grid">
-                    <div class="field"><label>Platform</label><input [(ngModel)]="b.platform" /></div>
-                    <div class="field"><label>Icon</label><input [(ngModel)]="b.icon" /></div>
-                    <div class="field"><label>Default Views</label><input type="number" [(ngModel)]="b.defaultMonthlyViews" /></div>
-                    <div class="field"><label>Default RPM ($)</label><input type="number" step="0.01" [(ngModel)]="b.defaultRpmUsd" /></div>
-                    <div class="field"><label>Default Sponsor ($)</label><input type="number" [(ngModel)]="b.defaultSponsorshipUsd" /></div>
-                    <div class="field"><label>Affiliate Conv (%)</label><input type="number" step="0.1" [(ngModel)]="b.affiliateConversionRatePercent" /></div>
+                    <div class="field"><label [attr.for]="'sa-b-platform-' + $index">Platform</label><input [attr.id]="'sa-b-platform-' + $index" [(ngModel)]="b.platform" /></div>
+                    <div class="field"><label [attr.for]="'sa-b-icon-' + $index">Icon</label><input [attr.id]="'sa-b-icon-' + $index" [(ngModel)]="b.icon" /></div>
+                    <div class="field"><label [attr.for]="'sa-b-defaultMonthlyViews-' + $index">Default Views</label><input type="number" [attr.id]="'sa-b-defaultMonthlyViews-' + $index" [(ngModel)]="b.defaultMonthlyViews" /></div>
+                    <div class="field"><label [attr.for]="'sa-b-defaultRpmUsd-' + $index">Default RPM ($)</label><input type="number" step="0.01" [attr.id]="'sa-b-defaultRpmUsd-' + $index" [(ngModel)]="b.defaultRpmUsd" /></div>
+                    <div class="field"><label [attr.for]="'sa-b-defaultSponsorshipUsd-' + $index">Default Sponsor ($)</label><input type="number" [attr.id]="'sa-b-defaultSponsorshipUsd-' + $index" [(ngModel)]="b.defaultSponsorshipUsd" /></div>
+                    <div class="field"><label [attr.for]="'sa-b-affiliateConversionRatePercent-' + $index">Affiliate Conv (%)</label><input type="number" step="0.1" [attr.id]="'sa-b-affiliateConversionRatePercent-' + $index" [(ngModel)]="b.affiliateConversionRatePercent" /></div>
                   </div>
                 </div>
               }
@@ -431,11 +431,11 @@ type AdminTab = 'channels' | 'funnels' | 'growth' | 'earnings' | 'site';
               @for (n of earningsForm.niches; track $index) {
                 <div class="subcard">
                   <div class="form-grid">
-                    <div class="field"><label>Niche Name</label><input [(ngModel)]="n.name" /></div>
-                    <div class="field"><label>Min RPM ($)</label><input type="number" step="0.1" [(ngModel)]="n.minRpmUsd" /></div>
-                    <div class="field"><label>Max RPM ($)</label><input type="number" step="0.1" [(ngModel)]="n.maxRpmUsd" /></div>
-                    <div class="field"><label>Suggested RPM ($)</label><input type="number" step="0.1" [(ngModel)]="n.suggestedRpmUsd" /></div>
-                    <div class="field field-wide"><label>Tip</label><input [(ngModel)]="n.tip" /></div>
+                    <div class="field"><label [attr.for]="'sa-n-name-' + $index">Niche Name</label><input [attr.id]="'sa-n-name-' + $index" [(ngModel)]="n.name" /></div>
+                    <div class="field"><label [attr.for]="'sa-n-minRpmUsd-' + $index">Min RPM ($)</label><input type="number" step="0.1" [attr.id]="'sa-n-minRpmUsd-' + $index" [(ngModel)]="n.minRpmUsd" /></div>
+                    <div class="field"><label [attr.for]="'sa-n-maxRpmUsd-' + $index">Max RPM ($)</label><input type="number" step="0.1" [attr.id]="'sa-n-maxRpmUsd-' + $index" [(ngModel)]="n.maxRpmUsd" /></div>
+                    <div class="field"><label [attr.for]="'sa-n-suggestedRpmUsd-' + $index">Suggested RPM ($)</label><input type="number" step="0.1" [attr.id]="'sa-n-suggestedRpmUsd-' + $index" [(ngModel)]="n.suggestedRpmUsd" /></div>
+                    <div class="field field-wide"><label [attr.for]="'sa-n-tip-' + $index">Tip</label><input [attr.id]="'sa-n-tip-' + $index" [(ngModel)]="n.tip" /></div>
                   </div>
                   <button (click)="removeNiche($index)" class="btn-sm danger">Remove Niche</button>
                 </div>
@@ -451,10 +451,10 @@ type AdminTab = 'channels' | 'funnels' | 'growth' | 'earnings' | 'site';
               @for (opp of earningsForm.opportunities; track $index) {
                 <div class="subcard">
                   <div class="form-grid">
-                    <div class="field"><label>Title</label><input [(ngModel)]="opp.title" /></div>
-                    <div class="field"><label>Platform (or All)</label><input [(ngModel)]="opp.platform" /></div>
-                    <div class="field"><label>Action URL</label><input [(ngModel)]="opp.actionUrl" /></div>
-                    <div class="field field-wide"><label>Description</label><input [(ngModel)]="opp.description" /></div>
+                    <div class="field"><label [attr.for]="'sa-opp-title-' + $index">Title</label><input [attr.id]="'sa-opp-title-' + $index" [(ngModel)]="opp.title" /></div>
+                    <div class="field"><label [attr.for]="'sa-opp-platform-' + $index">Platform (or All)</label><input [attr.id]="'sa-opp-platform-' + $index" [(ngModel)]="opp.platform" /></div>
+                    <div class="field"><label [attr.for]="'sa-opp-actionUrl-' + $index">Action URL</label><input [attr.id]="'sa-opp-actionUrl-' + $index" [(ngModel)]="opp.actionUrl" /></div>
+                    <div class="field field-wide"><label [attr.for]="'sa-opp-description-' + $index">Description</label><input [attr.id]="'sa-opp-description-' + $index" [(ngModel)]="opp.description" /></div>
                   </div>
                   <button (click)="removeOpportunity($index)" class="btn-sm danger">Remove</button>
                 </div>
@@ -472,12 +472,12 @@ type AdminTab = 'channels' | 'funnels' | 'growth' | 'earnings' | 'site';
           <section class="panel">
             <h2>SocialPulse App Settings</h2>
             <div class="form-grid">
-              <div class="field field-wide"><label>Hero Title</label><input [(ngModel)]="siteForm.heroTitle" /></div>
-              <div class="field field-wide"><label>Hero Subtitle</label><textarea rows="3" [(ngModel)]="siteForm.heroSubtitle"></textarea></div>
-              <div class="field"><label>YouTube Snippet Header</label><input [(ngModel)]="siteForm.youtubeSnippetHeader" /></div>
-              <div class="field"><label>YouTube Snippet Footer</label><input [(ngModel)]="siteForm.youtubeSnippetFooter" /></div>
-              <div class="field"><label>Default Hashtags</label><input [(ngModel)]="siteForm.hashtags" /></div>
-              <div class="field"><label>Default Funnel Destination</label><input [(ngModel)]="siteForm.defaultDestinationBaseUrl" /></div>
+              <div class="field field-wide"><label for="sa-siteForm-heroTitle">Hero Title</label><input id="sa-siteForm-heroTitle" [(ngModel)]="siteForm.heroTitle" /></div>
+              <div class="field field-wide"><label for="sa-siteForm-heroSubtitle">Hero Subtitle</label><textarea rows="3" id="sa-siteForm-heroSubtitle" [(ngModel)]="siteForm.heroSubtitle"></textarea></div>
+              <div class="field"><label for="sa-siteForm-youtubeSnippetHeader">YouTube Snippet Header</label><input id="sa-siteForm-youtubeSnippetHeader" [(ngModel)]="siteForm.youtubeSnippetHeader" /></div>
+              <div class="field"><label for="sa-siteForm-youtubeSnippetFooter">YouTube Snippet Footer</label><input id="sa-siteForm-youtubeSnippetFooter" [(ngModel)]="siteForm.youtubeSnippetFooter" /></div>
+              <div class="field"><label for="sa-siteForm-hashtags">Default Hashtags</label><input id="sa-siteForm-hashtags" [(ngModel)]="siteForm.hashtags" /></div>
+              <div class="field"><label for="sa-siteForm-defaultDestinationBaseUrl">Default Funnel Destination</label><input id="sa-siteForm-defaultDestinationBaseUrl" [(ngModel)]="siteForm.defaultDestinationBaseUrl" /></div>
             </div>
             <div class="btn-row">
               <button (click)="saveSiteConfig()" class="btn-primary">💾 Save Site &amp; Ad Config</button>
@@ -508,13 +508,13 @@ type AdminTab = 'channels' | 'funnels' | 'growth' | 'earnings' | 'site';
                 </div>
               </div>
               <div class="field">
-                <label>Ad Container Label</label>
-                <input [(ngModel)]="adsForm.adLabel" placeholder="Advertisement" />
+                <label for="sa-adsForm-adLabel">Ad Container Label</label>
+                <input id="sa-adsForm-adLabel" [(ngModel)]="adsForm.adLabel" placeholder="Advertisement" />
               </div>
-              <div class="field"><label>Header Ad Slot ID</label><input [(ngModel)]="adsForm.headerAdSlotId" placeholder="10-digit slot ID" /></div>
-              <div class="field"><label>In-Feed Ad Slot ID</label><input [(ngModel)]="adsForm.inFeedAdSlotId" placeholder="10-digit slot ID" /></div>
-              <div class="field"><label>Sidebar Ad Slot ID</label><input [(ngModel)]="adsForm.sidebarAdSlotId" placeholder="10-digit slot ID" /></div>
-              <div class="field"><label>Footer Ad Slot ID</label><input [(ngModel)]="adsForm.footerAdSlotId" placeholder="10-digit slot ID" /></div>
+              <div class="field"><label for="sa-adsForm-headerAdSlotId">Header Ad Slot ID</label><input id="sa-adsForm-headerAdSlotId" [(ngModel)]="adsForm.headerAdSlotId" placeholder="10-digit slot ID" /></div>
+              <div class="field"><label for="sa-adsForm-inFeedAdSlotId">In-Feed Ad Slot ID</label><input id="sa-adsForm-inFeedAdSlotId" [(ngModel)]="adsForm.inFeedAdSlotId" placeholder="10-digit slot ID" /></div>
+              <div class="field"><label for="sa-adsForm-sidebarAdSlotId">Sidebar Ad Slot ID</label><input id="sa-adsForm-sidebarAdSlotId" [(ngModel)]="adsForm.sidebarAdSlotId" placeholder="10-digit slot ID" /></div>
+              <div class="field"><label for="sa-adsForm-footerAdSlotId">Footer Ad Slot ID</label><input id="sa-adsForm-footerAdSlotId" [(ngModel)]="adsForm.footerAdSlotId" placeholder="10-digit slot ID" /></div>
 
               <div class="field field-wide">
                 <label class="chk">
@@ -522,11 +522,11 @@ type AdminTab = 'channels' | 'funnels' | 'growth' | 'earnings' | 'site';
                   <span>Enable Sponsor / Affiliate Banner Fallback (when AdSense slot is unset)</span>
                 </label>
               </div>
-              <div class="field"><label>Sponsor Badge</label><input [(ngModel)]="adsForm.sponsorBadge" placeholder="Featured" /></div>
-              <div class="field"><label>Sponsor Title</label><input [(ngModel)]="adsForm.sponsorTitle" placeholder="Creator Gear & Tools" /></div>
-              <div class="field field-wide"><label>Sponsor Description</label><input [(ngModel)]="adsForm.sponsorDescription" placeholder="Short promo copy..." /></div>
-              <div class="field"><label>Sponsor CTA Text</label><input [(ngModel)]="adsForm.sponsorCtaText" placeholder="Learn More" /></div>
-              <div class="field"><label>Sponsor Destination URL (https://)</label><input [(ngModel)]="adsForm.sponsorUrl" placeholder="https://..." /></div>
+              <div class="field"><label for="sa-adsForm-sponsorBadge">Sponsor Badge</label><input id="sa-adsForm-sponsorBadge" [(ngModel)]="adsForm.sponsorBadge" placeholder="Featured" /></div>
+              <div class="field"><label for="sa-adsForm-sponsorTitle">Sponsor Title</label><input id="sa-adsForm-sponsorTitle" [(ngModel)]="adsForm.sponsorTitle" placeholder="Creator Gear & Tools" /></div>
+              <div class="field field-wide"><label for="sa-adsForm-sponsorDescription">Sponsor Description</label><input id="sa-adsForm-sponsorDescription" [(ngModel)]="adsForm.sponsorDescription" placeholder="Short promo copy..." /></div>
+              <div class="field"><label for="sa-adsForm-sponsorCtaText">Sponsor CTA Text</label><input id="sa-adsForm-sponsorCtaText" [(ngModel)]="adsForm.sponsorCtaText" placeholder="Learn More" /></div>
+              <div class="field"><label for="sa-adsForm-sponsorUrl">Sponsor Destination URL (https://)</label><input id="sa-adsForm-sponsorUrl" [(ngModel)]="adsForm.sponsorUrl" placeholder="https://..." /></div>
             </div>
             <div class="btn-row">
               <button (click)="saveSiteConfig()" class="btn-primary">💾 Save AdSense &amp; Sponsor Config</button>
@@ -563,12 +563,12 @@ type AdminTab = 'channels' | 'funnels' | 'growth' | 'earnings' | 'site';
             </div>
             <div class="form-grid">
               <div class="field">
-                <label>Central Config API URL</label>
-                <input [(ngModel)]="integrationsForm.ecosystemConfigUrl" placeholder="https://id.keshavsingh.in/api/config" />
+                <label for="sa-integrationsForm-ecosystemConfigUrl">Central Config API URL</label>
+                <input id="sa-integrationsForm-ecosystemConfigUrl" [(ngModel)]="integrationsForm.ecosystemConfigUrl" placeholder="https://id.keshavsingh.in/api/config" />
               </div>
               <div class="field">
-                <label>Per-App OAuth Redirect URI</label>
-                <input [(ngModel)]="integrationsForm.oAuthRedirectUri" placeholder="https://social.keshavsingh.in/youtube/callback" />
+                <label for="sa-integrationsForm-oAuthRedirectUri">Per-App OAuth Redirect URI</label>
+                <input id="sa-integrationsForm-oAuthRedirectUri" [(ngModel)]="integrationsForm.oAuthRedirectUri" placeholder="https://social.keshavsingh.in/youtube/callback" />
               </div>
             </div>
             <div class="btn-row">
@@ -598,8 +598,8 @@ type AdminTab = 'channels' | 'funnels' | 'growth' | 'earnings' | 'site';
                 </label>
               </div>
               <div class="field">
-                <label>Site Default Language</label>
-                <select [(ngModel)]="locForm.defaultLocale" [disabled]="!locForm.overrideCentralLocalization">
+                <label for="sa-locForm-defaultLocale">Site Default Language</label>
+                <select id="sa-locForm-defaultLocale" [(ngModel)]="locForm.defaultLocale" [disabled]="!locForm.overrideCentralLocalization">
                   <option value="en">English (en - Default)</option>
                   <option value="hi">हिन्दी (Hindi)</option>
                 </select>
@@ -677,8 +677,9 @@ type AdminTab = 'channels' | 'funnels' | 'growth' | 'earnings' | 'site';
     .feedback-bar { background: #ecfdf5; border: 1px solid #a7f3d0; color: #065f46; padding: 0.75rem 1rem; border-radius: 8px; display: flex; justify-content: space-between; align-items: center; font-weight: 600; font-size: 0.9rem; }
     .feedback-bar.error { background: #fef2f2; border-color: #fecaca; color: #991b1b; }
     .feedback-bar button { background: transparent; border: none; cursor: pointer; font-weight: 700; }
-    .tab-bar { display: flex; gap: 0.5rem; flex-wrap: wrap; }
-    .tab-bar button { background: #fff; border: 1px solid #e2e8f0; color: #334155; padding: 0.6rem 1rem; border-radius: 8px; font-weight: 600; cursor: pointer; font-size: 0.9rem; }
+    .tab-bar { display: flex; gap: 0.5rem; overflow-x: auto; scrollbar-width: thin; padding: 5px; margin: -5px; }
+    .tab-bar button { white-space: nowrap; flex-shrink: 0; background: #fff; border: 1px solid #e2e8f0; color: #334155; padding: 0.6rem 1rem; border-radius: 8px; font-weight: 600; cursor: pointer; font-size: 0.9rem; }
+    .tab-bar button:hover:not(.active) { background: #f1f5f9; }
     .tab-bar button.active { background: #2563eb; color: #fff; border-color: #2563eb; }
     .panel { background: #fff; border: 1px solid #e2e8f0; border-radius: 14px; padding: 1.5rem; display: flex; flex-direction: column; gap: 1.25rem; }
     .panel h2 { margin: 0; font-size: 1.15rem; color: #0f172a; }

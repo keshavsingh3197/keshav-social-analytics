@@ -10,13 +10,13 @@ import { AuthService } from '../../core/services/auth.service';
   imports: [CommonModule, RouterLink],
   template: `
     <div class="callback-wrap">
-      <div class="callback-card">
+      <div class="callback-card" role="status" aria-live="polite" [attr.aria-busy]="status() === 'working'">
         @if (status() === 'working') {
-          <div class="spinner"></div>
+          <div class="spinner" aria-hidden="true"></div>
           <h2>Connecting your YouTube channel...</h2>
           <p>Exchanging secure OAuth tokens and syncing your channel analytics.</p>
         } @else if (status() === 'auth-required') {
-          <div class="icon">🔐</div>
+          <div class="icon" aria-hidden="true">🔐</div>
           <h2>Sign in to finish linking YouTube</h2>
           <p>Your OAuth authorization returned cleanly, but your session is signed out. Sign in with SSO and restart YouTube Connect.</p>
           <div class="actions">
@@ -24,14 +24,14 @@ import { AuthService } from '../../core/services/auth.service';
             <a routerLink="/dashboard" class="btn-secondary">Back to Dashboard</a>
           </div>
         } @else if (status() === 'error') {
-          <div class="icon">⚠️</div>
+          <div class="icon" aria-hidden="true">⚠️</div>
           <h2>YouTube Connection Failed</h2>
-          <p class="err-msg">{{ message() }}</p>
+          <p class="err-msg" role="alert">{{ message() }}</p>
           <div class="actions">
             <a routerLink="/dashboard" class="btn-primary">Return to Dashboard</a>
           </div>
         } @else {
-          <div class="icon">✅</div>
+          <div class="icon" aria-hidden="true">✅</div>
           <h2>Connected {{ channelTitle() }}</h2>
           <p>{{ message() }}</p>
           <div class="actions">

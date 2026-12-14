@@ -77,18 +77,23 @@ import { FunnelCampaign, SiteConfig } from '../../core/models/analytics.models';
             <input 
               type="text" 
               [ngModel]="campaignTitle()" 
+              aria-label="Campaign title"
               (ngModelChange)="campaignTitle.set($event)"
               placeholder="Campaign Title (e.g. YouTube Video #45 Link)" 
               class="f-input" />
             <input 
               type="text" 
               [ngModel]="campaignSource()" 
+              aria-label="Traffic source"
               (ngModelChange)="campaignSource.set($event)"
               placeholder="Source (e.g. YouTube Description)" 
               class="f-input" />
             <input 
               type="text" 
               [ngModel]="campaignDestination()" 
+              aria-label="Destination URL"
+              inputmode="url"
+              autocomplete="url"
               (ngModelChange)="campaignDestination.set($event)"
               placeholder="Destination URL (https://...)" 
               class="f-input" />
@@ -97,7 +102,7 @@ import { FunnelCampaign, SiteConfig } from '../../core/models/analytics.models';
             </button>
           </div>
           @if (statusMessage(); as msg) {
-            <div class="status-toast">{{ msg }}</div>
+            <div class="status-toast" role="status" aria-live="polite">{{ msg }}</div>
           }
         </section>
       } @else {
@@ -107,7 +112,7 @@ import { FunnelCampaign, SiteConfig } from '../../core/models/analytics.models';
             <button (click)="auth.loginRedirect()" class="btn-preset">Sign in with SSO</button>
           </div>
           @if (statusMessage(); as msg) {
-            <div class="status-toast">{{ msg }}</div>
+            <div class="status-toast" role="status" aria-live="polite">{{ msg }}</div>
           }
         </section>
       }
@@ -125,18 +130,18 @@ import { FunnelCampaign, SiteConfig } from '../../core/models/analytics.models';
         @if (loadingCampaigns()) {
           <app-loading-state variant="rows" [count]="3" label="Loading active traffic campaigns…" />
         } @else {
-          <div class="table-wrap">
+          <div class="table-wrap" role="region" aria-label="Active traffic campaigns" tabindex="0">
             <table class="funnel-table">
               <thead>
                 <tr>
-                  <th>Campaign</th>
-                  <th>Source Platform</th>
-                  <th>Destination Target</th>
-                  <th>Tracked Link</th>
-                  <th>Clicks</th>
-                  <th>Conversions</th>
-                  <th>Conversion Rate</th>
-                  <th>Actions</th>
+                  <th scope="col">Campaign</th>
+                  <th scope="col">Source Platform</th>
+                  <th scope="col">Destination Target</th>
+                  <th scope="col">Tracked Link</th>
+                  <th scope="col">Clicks</th>
+                  <th scope="col">Conversions</th>
+                  <th scope="col">Conversion Rate</th>
+                  <th scope="col">Actions</th>
                 </tr>
               </thead>
               <tbody>
@@ -144,7 +149,7 @@ import { FunnelCampaign, SiteConfig } from '../../core/models/analytics.models';
                   <tr>
                     <td><strong>{{ camp.title }}</strong></td>
                     <td><span class="source-tag">{{ camp.sourcePlatform }}</span></td>
-                    <td><a [href]="camp.destinationUrl" target="_blank" rel="noopener" class="dest-link">{{ camp.destinationUrl }}</a></td>
+                    <td><a [href]="camp.destinationUrl" target="_blank" rel="noopener noreferrer" class="dest-link" [title]="camp.destinationUrl">{{ camp.destinationUrl }}</a></td>
                     <td>
                       <a [routerLink]="['/t', camp.trackingSlug]" class="slug-link">
                         <code class="slug-code">{{ trackingUrl(camp.trackingSlug) }}</code>
@@ -157,16 +162,24 @@ import { FunnelCampaign, SiteConfig } from '../../core/models/analytics.models';
                     </td>
                     <td>
                       <div class="row-btns">
-                        <button (click)="copyLink(camp.trackingSlug)" class="btn-copy">📋 Copy</button>
+                        <button type="button" (click)="copyLink(camp.trackingSlug)" class="btn-copy" [attr.aria-label]="'Copy tracked link for ' + camp.title"><span aria-hidden="true">📋</span> Copy</button>
                         @if (auth.isAuthenticated()) {
-                          <button (click)="recordUserConversion(camp)" class="btn-copy conv" [disabled]="busyCampaignId() === camp.id">+1 Conv</button>
-                          <button (click)="deleteUserCampaign(camp)" class="btn-copy del" [disabled]="busyCampaignId() === camp.id">Delete</button>
+                          <button type="button" (click)="recordUserConversion(camp)" class="btn-copy conv" [attr.aria-label]="'+1 conversion for ' + camp.title" [disabled]="busyCampaignId() === camp.id">+1 Conv</button>
+                          <button type="button" (click)="deleteUserCampaign(camp)" class="btn-copy del" [attr.aria-label]="'Delete ' + camp.title" [disabled]="busyCampaignId() === camp.id">Delete</button>
                         }
                       </div>
                     </td>
                   </tr>
                 } @empty {
-                  <tr><td colspan="8" style="text-align:center;color:#64748b;padding:1.25rem;">No traffic funnel campaigns yet.</td></tr>
+                  <tr>
+                    <td colspan="8" class="empty-row">
+                      <span class="empty-row-icon" aria-hidden="true">🎯</span>
+                      <strong>No traffic funnel campaigns yet.</strong>
+                      @if (auth.isAuthenticated()) {
+                        <span>Create your first tracked link with the form above.</span>
+                      }
+                    </td>
+                  </tr>
                 }
               </tbody>
             </table>
@@ -295,6 +308,14 @@ import { FunnelCampaign, SiteConfig } from '../../core/models/analytics.models';
     }
     .btn-create:hover { background: #047857; }
 
+    .funnel-table td.empty-row {
+      text-align: center;
+      color: #64748b;
+      padding: 2rem 1rem;
+    }
+    .empty-row strong, .empty-row span { display: block; }
+    .empty-row strong { color: #0f172a; margin-bottom: 0.2rem; }
+    .empty-row-icon { font-size: 1.75rem; margin-bottom: 0.35rem; }
     .table-wrap {
       background: #ffffff;
       border: 1px solid #e2e8f0;
