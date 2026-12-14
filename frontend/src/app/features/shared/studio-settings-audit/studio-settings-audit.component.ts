@@ -22,21 +22,21 @@ type SettingsTab = 'all' | 'fix' | 'Algorithm' | 'Conversion' | 'Security' | 'my
             <p class="settings-summary">{{ a.summaryNote }}</p>
           </div>
           <div class="settings-actions">
-            <div class="live-score-pill" [class.perfect]="liveCompletedCount() === 15">
+            <div class="live-score-pill" [class.perfect]="liveCompletedCount() === a.settings.length" role="status" aria-live="polite">
               <span>Your Score:</span>
-              <strong>{{ liveCompletedCount() }} / 15</strong>
+              <strong>{{ liveCompletedCount() }} / {{ a.settings.length }}</strong>
             </div>
             <a href="https://studio.youtube.com" target="_blank" rel="noopener noreferrer" class="s-btn primary">
-              Open YouTube Studio ↗
+              Open YouTube Studio <span aria-hidden="true">↗</span><span class="sr-only">(opens in a new tab)</span>
             </a>
             <a [href]="a.guideChannelUrl || 'https://www.youtube.com/@keshavsinghworld'" target="_blank" rel="noopener noreferrer" class="s-btn">
-              ▶ Step-by-Step Video Guide ↗
+              <span aria-hidden="true">▶</span> Step-by-Step Video Guide <span aria-hidden="true">↗</span><span class="sr-only">(opens in a new tab)</span>
             </a>
           </div>
         </div>
 
         <!-- 15-Segment Interactive Progress Bar -->
-        <div class="segment-bar" aria-label="15 YouTube settings completion tracker">
+        <div class="segment-bar" role="group" aria-label="Settings completion tracker — toggle a setting as done">
           @for (item of a.settings; track item.id) {
             <button
               type="button"
@@ -45,14 +45,18 @@ type SettingsTab = 'all' | 'fix' | 'Algorithm' | 'Conversion' | 'Security' | 'my
               [class.fix]="!isChecked(item) && item.verdict === 'fix'"
               [class.sec]="item.number === 15"
               [title]="'#' + item.number + ' ' + item.title"
+              [attr.aria-label]="'#' + item.number + ' ' + item.title + (isChecked(item) ? ' — done' : (item.verdict === 'fix' ? ' — needs fix' : ''))"
+              [attr.aria-pressed]="isChecked(item)"
               (click)="toggleChecked(item.id)">
-              {{ item.number }}{{ isChecked(item) ? ' ✓' : (item.number === 15 ? ' 🔒' : (item.number === 3 ? ' ⚠' : '')) }}
+              {{ item.number }}<span aria-hidden="true">{{ isChecked(item) ? ' ✓' : (item.number === 15 ? ' 🔒' : (item.number === 3 ? ' ⚠' : '')) }}</span>
             </button>
           }
           <button
             type="button"
             class="seg-pill myths-pill"
             [class.active]="tab() === 'myths'"
+            [attr.aria-pressed]="tab() === 'myths'"
+            [attr.aria-label]="'FAKE ×' + a.fakeTips.length + ': show the fake tips'"
             (click)="tab.set('myths')">
             FAKE ×{{ a.fakeTips.length }}
           </button>
@@ -74,26 +78,18 @@ type SettingsTab = 'all' | 'fix' | 'Algorithm' | 'Conversion' | 'Security' | 'my
           <span class="lang-chip">Detected Language: <strong>{{ a.detectedLanguageHint }}</strong></span>
         </div>
 
-        <div class="settings-tabs" role="tablist" aria-label="Filter 15 YouTube Studio settings">
-          <button type="button" role="tab" [class.active]="tab() === 'all'" (click)="tab.set('all')">
-            All 15 ({{ a.settings.length }})
-          </button>
-          <button type="button" role="tab" [class.active]="tab() === 'fix'" (click)="tab.set('fix')">
-            🚨 Needs Fix ({{ counts().fix }})
-          </button>
-          <button type="button" role="tab" [class.active]="tab() === 'Algorithm'" (click)="tab.set('Algorithm')">
-            Act 1: Algorithm (1–9)
-          </button>
-          <button type="button" role="tab" [class.active]="tab() === 'Conversion'" (click)="tab.set('Conversion')">
-            Act 2: Conversion (10–14)
-          </button>
-          <button type="button" role="tab" [class.active]="tab() === 'Security'" (click)="tab.set('Security')">
-            🔒 Act 3: Security (#15)
-          </button>
-          <button type="button" role="tab" [class.active]="tab() === 'myths'" (click)="tab.set('myths')">
-            ❌ 5 Fake Tips ({{ a.fakeTips.length }})
-          </button>
+        <div class="chip-filters" role="group" aria-label="Filter YouTube Studio settings">
+          @for (t of tabs(); track t.key) {
+            <button
+              type="button"
+              [class.active]="tab() === t.key"
+              [attr.aria-pressed]="tab() === t.key"
+              (click)="tab.set(t.key)">
+              @if (t.icon) { <span aria-hidden="true">{{ t.icon }}</span> }<span>{{ t.label }}</span>
+            </button>
+          }
         </div>
+        <p class="sr-only" aria-live="polite">{{ tabSummary() }}</p>
 
         @if (tab() !== 'myths') {
           <div class="settings-grid">
@@ -114,8 +110,9 @@ type SettingsTab = 'all' | 'fix' | 'Algorithm' | 'Conversion' | 'Security' | 'my
                     <input
                       type="checkbox"
                       [checked]="isChecked(item)"
+                      [attr.aria-label]="'Mark Done: #' + item.number + ' ' + item.title"
                       (change)="toggleChecked(item.id)" />
-                    <span>Mark Done</span>
+                    <span aria-hidden="true">Mark Done</span>
                   </label>
                 </div>
 
@@ -133,7 +130,10 @@ type SettingsTab = 'all' | 'fix' | 'Algorithm' | 'Conversion' | 'Security' | 'my
                 }
               </article>
             } @empty {
-              <p class="empty-msg">All detected priority fixes are cleared! Switch to "All 15" to verify remaining settings.</p>
+              <div class="inline-empty success" role="status">
+                <span><span aria-hidden="true">🎉</span> All detected priority fixes are cleared!</span>
+                <button type="button" class="s-btn" (click)="tab.set('all')">Review all settings</button>
+              </div>
             }
           </div>
         }
@@ -144,9 +144,9 @@ type SettingsTab = 'all' | 'fix' | 'Algorithm' | 'Conversion' | 'Security' | 'my
             <div class="myths-head">
               <div>
                 <span class="myths-kicker">FACT CHECK · ZERO EXTRA VIEWS</span>
-                <h4>❌ 5 Viral FAKE YouTube Setting Tips to Ignore</h4>
+                <h4><span aria-hidden="true">❌</span> {{ a.fakeTips.length }} Viral FAKE YouTube Setting Tips to Ignore</h4>
               </div>
-              <span class="myths-badge">FAKE ×{{ a.fakeTips.length }}</span>
+              <span class="myths-badge" aria-hidden="true">FAKE ×{{ a.fakeTips.length }}</span>
             </div>
             <div class="myths-grid">
               @for (m of a.fakeTips; track m.number) {
@@ -154,7 +154,7 @@ type SettingsTab = 'all' | 'fix' | 'Algorithm' | 'Conversion' | 'Security' | 'my
                   <div class="myth-top">
                     <span class="myth-num">#{{ m.number }}</span>
                     <strong>{{ m.myth }}</strong>
-                    <span class="myth-stamp">FAKE ✕</span>
+                    <span class="myth-stamp" aria-hidden="true">FAKE ✕</span>
                   </div>
                   <p>{{ m.reality }}</p>
                 </div>
@@ -167,9 +167,10 @@ type SettingsTab = 'all' | 'fix' | 'Algorithm' | 'Conversion' | 'Security' | 'my
   `,
   styles: [`
     .settings-card {
-      background: #fff;
+      background: var(--surface);
       border: 1px solid #cbd5e1;
-      border-radius: 16px;
+      border-radius: var(--radius-lg);
+      box-shadow: var(--shadow-sm);
       padding: 1.2rem 1.3rem;
       display: flex;
       flex-direction: column;
@@ -189,13 +190,17 @@ type SettingsTab = 'all' | 'fix' | 'Algorithm' | 'Conversion' | 'Security' | 'my
     .live-score-pill.perfect { background: #065f46; color: #ecfdf5; border-color: #34d399; }
     .s-btn {
       font-size: 0.78rem; font-weight: 700; padding: 0.4rem 0.78rem; border-radius: 8px;
-      text-decoration: none; border: 1px solid #cbd5e1; background: #fff; color: #1e293b;
+      text-decoration: none; border: 1px solid #cbd5e1; background: var(--surface); color: #1e293b; cursor: pointer;
+      display: inline-flex; align-items: center; gap: 0.3rem; min-height: 36px;
+      transition: background-color 0.15s ease, border-color 0.15s ease;
     }
+    .s-btn:hover { border-color: var(--primary); background: #eff6ff; }
     .s-btn.primary { background: #eff6ff; border-color: #93c5fd; color: #1d4ed8; }
     .segment-bar { display: flex; flex-wrap: wrap; gap: 0.35rem; align-items: center; }
     .seg-pill {
       padding: 0.28rem 0.56rem; border-radius: 8px; font-size: 0.75rem; font-weight: 800;
       border: 1px solid #cbd5e1; background: #f8fafc; color: #475569; cursor: pointer;
+      min-width: 36px; min-height: 32px;
     }
     .seg-pill.done { background: #10b981; border-color: #059669; color: #fff; }
     .seg-pill.fix { background: #fee2e2; border-color: #ef4444; color: #b91c1c; }
@@ -214,12 +219,6 @@ type SettingsTab = 'all' | 'fix' | 'Algorithm' | 'Conversion' | 'Security' | 'my
       padding: 0.55rem 0.85rem; font-size: 0.79rem; color: #334155;
     }
     .lang-chip { background: #eff6ff; color: #1e40af; padding: 0.2rem 0.6rem; border-radius: 999px; font-size: 0.75rem; }
-    .settings-tabs { display: flex; flex-wrap: wrap; gap: 0.4rem; }
-    .settings-tabs button {
-      font-size: 0.78rem; font-weight: 700; padding: 0.35rem 0.75rem; border-radius: 999px; cursor: pointer;
-      border: 1px solid #cbd5e1; background: #f8fafc; color: #334155;
-    }
-    .settings-tabs button.active { background: #0f172a; border-color: #0f172a; color: #fff; }
     .settings-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(310px, 1fr)); gap: 0.85rem; }
     .setting-item {
       border: 1px solid #e2e8f0; border-left: 4px solid #0284c7; border-radius: 12px;
@@ -236,7 +235,11 @@ type SettingsTab = 'all' | 'fix' | 'Algorithm' | 'Conversion' | 'Security' | 'my
     .verdict-chip[data-verdict="fix"] { background: #fee2e2; color: #991b1b; }
     .verdict-chip[data-verdict="verify"] { background: #e0f2fe; color: #075985; }
     .act-chip { font-size: 0.7rem; font-weight: 700; color: #64748b; }
-    .self-check { display: inline-flex; align-items: center; gap: 0.3rem; font-size: 0.75rem; font-weight: 700; color: #334155; cursor: pointer; }
+    .self-check {
+      display: inline-flex; align-items: center; gap: 0.35rem; font-size: 0.75rem; font-weight: 700; color: #334155; cursor: pointer;
+      padding: 0.2rem 0.5rem; border-radius: 999px; border: 1px solid #cbd5e1; background: var(--surface); min-height: 30px;
+    }
+    .self-check input { width: 16px; height: 16px; margin: 0; accent-color: var(--success); cursor: pointer; }
     .setting-item h4 { margin: 0; font-size: 0.94rem; color: #0f172a; }
     .studio-path {
       font-size: 0.75rem; font-weight: 700; color: #1d4ed8; background: #eff6ff;
@@ -260,7 +263,14 @@ type SettingsTab = 'all' | 'fix' | 'Algorithm' | 'Conversion' | 'Security' | 'my
     .myth-top strong { font-size: 0.84rem; color: #fff; flex: 1; }
     .myth-stamp { font-size: 0.68rem; font-weight: 900; color: #fde047; border: 1px solid #ef4444; background: rgba(220,38,38,0.35); padding: 0.1rem 0.4rem; border-radius: 6px; }
     .myth-item p { margin: 0; font-size: 0.78rem; color: #fecaca; line-height: 1.4; }
-    .empty-msg { font-size: 0.84rem; color: #047857; font-weight: 600; margin: 0.25rem 0; }
+
+    @media (max-width: 560px) {
+      .settings-card { padding: 1rem; }
+      .settings-actions { width: 100%; }
+      .settings-actions .s-btn { flex: 1 1 auto; justify-content: center; }
+      .settings-grid, .myths-grid { grid-template-columns: 1fr; }
+      .seg-pill.myths-pill { margin-left: 0; }
+    }
   `],
 })
 export class StudioSettingsAuditComponent {
@@ -268,6 +278,26 @@ export class StudioSettingsAuditComponent {
   readonly channelKey = input<string>('default');
 
   readonly tab = signal<SettingsTab>('all');
+
+  readonly tabs = computed<readonly { key: SettingsTab; icon: string; label: string }[]>(() => {
+    const a = this.audit();
+    const total = a?.settings.length ?? 0;
+    return [
+      { key: 'all', icon: '', label: `All settings (${total})` },
+      { key: 'fix', icon: '🚨', label: `Needs Fix (${this.counts().fix})` },
+      { key: 'Algorithm', icon: '', label: 'Act 1: Algorithm (1–9)' },
+      { key: 'Conversion', icon: '', label: 'Act 2: Conversion (10–14)' },
+      { key: 'Security', icon: '🔒', label: 'Act 3: Security (#15)' },
+      { key: 'myths', icon: '❌', label: `${a?.fakeTips.length ?? 0} Fake Tips (${a?.fakeTips.length ?? 0})` },
+    ];
+  });
+
+  readonly tabSummary = computed(() => {
+    const a = this.audit();
+    if (!a) return '';
+    if (this.tab() === 'myths') return `Showing ${a.fakeTips.length} fake tips.`;
+    return `Showing ${this.visibleSettings().length} of ${a.settings.length} settings.`;
+  });
   readonly checkedIds = signal<Record<string, boolean>>({});
 
   constructor() {

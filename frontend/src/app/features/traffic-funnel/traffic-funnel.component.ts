@@ -127,8 +127,14 @@ import { FunnelCampaign, SiteConfig } from '../../core/models/analytics.models';
             <a routerLink="/admin" class="manage-link">Manage all funnels in Admin →</a>
           }
         </div>
-        @if (loadingCampaigns()) {
-          <app-loading-state variant="rows" [count]="3" label="Loading active traffic campaigns…" />
+        @if (loadingCampaigns() || campaignsError()) {
+          <app-loading-state
+            variant="rows"
+            [count]="3"
+            label="Loading active traffic campaigns…"
+            errorTitle="Couldn't load campaigns"
+            [error]="campaignsError() || null"
+            (retry)="loadCampaigns()" />
         } @else {
           <div class="table-wrap" role="region" aria-label="Active traffic campaigns" tabindex="0">
             <table class="funnel-table">
@@ -189,12 +195,20 @@ import { FunnelCampaign, SiteConfig } from '../../core/models/analytics.models';
 
       <!-- Video Description Template Generator -->
       <section class="description-template-card">
-        <h3>📝 Pre-formatted YouTube Video Description Template</h3>
+        <h3><span aria-hidden="true">📝</span> Pre-formatted YouTube Video Description Template</h3>
         <p class="section-sub">Dynamically built from your active ecosystem URLs & funnel links:</p>
-        <div class="template-box">
+        <div class="template-box" role="region" aria-label="Video description template" tabindex="0">
           <pre>{{ videoDescriptionSnippet() }}</pre>
         </div>
-        <button (click)="copySnippet()" class="btn-snippet">📋 Copy Description Snippet</button>
+        <div class="snippet-actions">
+          <button type="button" (click)="copySnippet()" class="btn-snippet" [class.copied]="snippetCopyState() === 'copied'">
+            @if (snippetCopyState() === 'copied') { <span aria-hidden="true">✓</span> Copied! } @else { <span aria-hidden="true">📋</span> Copy Description Snippet }
+          </button>
+          <span class="snippet-feedback" role="status" aria-live="polite" [class.error]="snippetCopyState() === 'failed'">
+            @if (snippetCopyState() === 'copied') { Description template copied to clipboard. }
+            @if (snippetCopyState() === 'failed') { Copy blocked by the browser — select the text above and copy it manually. }
+          </span>
+        </div>
       </section>
     </div>
   `,
@@ -403,6 +417,12 @@ import { FunnelCampaign, SiteConfig } from '../../core/models/analytics.models';
       cursor: pointer;
     }
     .btn-snippet:hover { background: #1d4ed8; }
+    .btn-snippet { min-height: 40px; transition: background-color 0.15s ease; }
+    .btn-snippet.copied { background: var(--success); }
+    .snippet-actions { display: flex; align-items: center; gap: 0.75rem; flex-wrap: wrap; }
+    .snippet-feedback { font-size: 0.84rem; font-weight: 600; color: #065f46; }
+    .snippet-feedback.error { color: #b91c1c; }
+    .template-box pre { white-space: pre-wrap; overflow-wrap: anywhere; }
     .status-toast {
       margin-top: 0.75rem;
       background: #ecfdf5;
@@ -444,6 +464,8 @@ export class TrafficFunnelComponent implements OnInit {
   readonly promoSites = this.ecosystem.promoSiblingSites;
   readonly studioPortalUrl = this.ecosystem.studioPortalUrl;
   readonly loadingCampaigns = signal(true);
+  readonly campaignsError = signal('');
+  readonly snippetCopyState = signal<'idle' | 'copied' | 'failed'>('idle');
   readonly creating = signal(false);
   readonly creatingPresetSlug = signal<string | null>(null);
   readonly busyCampaignId = signal<string | null>(null);
@@ -477,10 +499,7 @@ export class TrafficFunnelComponent implements OnInit {
   });
 
   ngOnInit(): void {
-    this.loadingCampaigns.set(true);
-    this.analytics.getCampaigns()
-      .pipe(finalize(() => this.loadingCampaigns.set(false)))
-      .subscribe(c => this.campaigns.set(c));
+    this.loadCampaigns();
     this.analytics.getSiteConfig().subscribe(cfg => {
       this.siteConfig.set(cfg);
       if (cfg?.defaultDestinationBaseUrl) {
@@ -489,6 +508,17 @@ export class TrafficFunnelComponent implements OnInit {
         this.campaignDestination.set(this.promoSites()[0].url);
       }
     });
+  }
+
+  loadCampaigns(): void {
+    this.loadingCampaigns.set(true);
+    this.campaignsError.set('');
+    this.analytics.getCampaigns()
+      .pipe(finalize(() => this.loadingCampaigns.set(false)))
+      .subscribe({
+        next: c => this.campaigns.set(c),
+        error: () => this.campaignsError.set('The campaign list could not be loaded. Check your connection and try again.')
+      });
   }
 
   findCampaignByDestination(url: string): FunnelCampaign | undefined {
@@ -598,8 +628,18 @@ export class TrafficFunnelComponent implements OnInit {
   }
 
   copySnippet(): void {
-    navigator.clipboard?.writeText(this.videoDescriptionSnippet());
-    this.showStatus('Copied YouTube Description Template to clipboard!');
+    const clipboard = typeof navigator !== 'undefined' ? navigator.clipboard : undefined;
+    const settle = (state: 'copied' | 'failed') => {
+      this.snippetCopyState.set(state);
+      setTimeout(() => {
+        if (this.snippetCopyState() === state) this.snippetCopyState.set('idle');
+      }, 3000);
+    };
+    if (!clipboard?.writeText) {
+      settle('failed');
+      return;
+    }
+    clipboard.writeText(this.videoDescriptionSnippet()).then(() => settle('copied'), () => settle('failed'));
   }
 
   private showStatus(msg: string): void {
