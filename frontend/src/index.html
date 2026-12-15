@@ -61,8 +61,36 @@
   <div id="boot-loader" role="status" aria-live="polite">
     <div class="boot-badge" aria-hidden="true">SP</div>
     <div class="boot-ring" aria-hidden="true"></div>
-    <p>Loading SocialPulse Analytics…</p>
+    <p id="boot-loader-text">Loading SocialPulse Analytics…</p>
   </div>
+  <script>
+    // Pre-bootstrap language hint (same order as LocaleService): ks_lang cookie, explicit legacy
+    // choice, then navigator.languages. Angular takes over (incl. admin policy) once it boots.
+    (function () {
+      try {
+        var lang = null;
+        var m = document.cookie.match(/(?:^|;\s*)ks_lang=(hi|en)(?:;|$)/);
+        if (m) lang = m[1];
+        if (!lang && localStorage.getItem('social.language.visitorSet') === '1') {
+          var legacy = localStorage.getItem('social.language');
+          if (legacy === 'hi' || legacy === 'en') lang = legacy;
+        }
+        if (!lang) {
+          var tags = (navigator.languages && navigator.languages.length) ? navigator.languages : [navigator.language || ''];
+          for (var i = 0; i < tags.length && !lang; i++) {
+            var base = String(tags[i] || '').toLowerCase().split(/[-_]/)[0];
+            if (base === 'hi' || base === 'en') lang = base;
+          }
+        }
+        if (lang === 'hi') {
+          document.documentElement.lang = 'hi';
+          document.title = 'SocialPulse | केशव सोशल एनालिटिक्स और कमाई हब';
+          var text = document.getElementById('boot-loader-text');
+          if (text) text.textContent = 'SocialPulse एनालिटिक्स लोड हो रहा है…';
+        }
+      } catch (e) { /* storage/cookies unavailable: keep English boot text */ }
+    })();
+  </script>
   <app-root></app-root>
 </body>
 </html>

@@ -1,5 +1,6 @@
-import { Component, EventEmitter, Input, Output } from '@angular/core';
+import { Component, EventEmitter, Input, Output, inject } from '@angular/core';
 import { CommonModule } from '@angular/common';
+import { LocaleService } from '../../../core/services/locale.service';
 
 export type SocialLoadingVariant = 'spinner' | 'cards' | 'rows' | 'kpis' | 'audit';
 
@@ -12,15 +13,15 @@ export type SocialLoadingVariant = 'spinner' | 'cards' | 'rows' | 'kpis' | 'audi
       <div class="error-card" role="alert">
         <span class="error-icon" aria-hidden="true">⚠️</span>
         <div class="error-body">
-          <strong>{{ errorTitle }}</strong>
-          <span>{{ error }}</span>
+          <strong>{{ locale.t(errorTitle || 'social.loading.errorTitle') }}</strong>
+          <span>{{ locale.t(error) }}</span>
         </div>
         @if (showRetry) {
-          <button type="button" class="btn-retry" (click)="retry.emit()"><span aria-hidden="true">🔄</span> Retry</button>
+          <button type="button" class="btn-retry" (click)="retry.emit()"><span aria-hidden="true">🔄</span> {{ locale.t('social.loading.retry') }}</button>
         }
       </div>
     } @else if (variant === 'kpis') {
-      <div class="skel-kpis" role="status" aria-busy="true" [attr.aria-label]="label">
+      <div class="skel-kpis" role="status" aria-busy="true" [attr.aria-label]="locale.t(label)">
         @for (i of items(count); track i) {
           <div class="skel-card skel-kpi">
             <span class="skel-bar w-65 h-lg"></span>
@@ -29,8 +30,8 @@ export type SocialLoadingVariant = 'spinner' | 'cards' | 'rows' | 'kpis' | 'audi
         }
       </div>
     } @else if (variant === 'audit') {
-      <div class="skel-wrap" role="status" aria-busy="true" [attr.aria-label]="label">
-        <div class="loading-pill"><span class="mini-spin" aria-hidden="true"></span>{{ label }}</div>
+      <div class="skel-wrap" role="status" aria-busy="true" [attr.aria-label]="locale.t(label)">
+        <div class="loading-pill"><span class="mini-spin" aria-hidden="true"></span>{{ locale.t(label) }}</div>
         <div class="skel-card skel-audit-hero">
           <span class="skel-bar w-45 h-lg"></span>
           <span class="skel-bar w-75 h-sm"></span>
@@ -47,9 +48,9 @@ export type SocialLoadingVariant = 'spinner' | 'cards' | 'rows' | 'kpis' | 'audi
         </div>
       </div>
     } @else if (variant === 'cards') {
-      <div class="skel-wrap" role="status" aria-busy="true" [attr.aria-label]="label">
+      <div class="skel-wrap" role="status" aria-busy="true" [attr.aria-label]="locale.t(label)">
         @if (label) {
-          <div class="loading-pill"><span class="mini-spin" aria-hidden="true"></span>{{ label }}</div>
+          <div class="loading-pill"><span class="mini-spin" aria-hidden="true"></span>{{ locale.t(label) }}</div>
         }
         <div class="skel-cards">
           @for (i of items(count); track i) {
@@ -63,9 +64,9 @@ export type SocialLoadingVariant = 'spinner' | 'cards' | 'rows' | 'kpis' | 'audi
         </div>
       </div>
     } @else if (variant === 'rows') {
-      <div class="skel-wrap" role="status" aria-busy="true" [attr.aria-label]="label">
+      <div class="skel-wrap" role="status" aria-busy="true" [attr.aria-label]="locale.t(label)">
         @if (label) {
-          <div class="loading-pill"><span class="mini-spin" aria-hidden="true"></span>{{ label }}</div>
+          <div class="loading-pill"><span class="mini-spin" aria-hidden="true"></span>{{ locale.t(label) }}</div>
         }
         @for (i of items(count); track i) {
           <div class="skel-card skel-row">
@@ -76,9 +77,9 @@ export type SocialLoadingVariant = 'spinner' | 'cards' | 'rows' | 'kpis' | 'audi
         }
       </div>
     } @else {
-      <div class="spinner-box" role="status" aria-busy="true" [attr.aria-label]="label">
+      <div class="spinner-box" role="status" aria-busy="true" [attr.aria-label]="locale.t(label)">
         <span class="mini-spin lg" aria-hidden="true"></span>
-        <span>{{ label }}</span>
+        <span>{{ locale.t(label) }}</span>
       </div>
     }
   `,
@@ -229,9 +230,13 @@ export type SocialLoadingVariant = 'spinner' | 'cards' | 'rows' | 'kpis' | 'audi
 export class LoadingStateComponent {
   @Input() variant: SocialLoadingVariant = 'cards';
   @Input() count = 3;
-  @Input() label = 'Loading…';
+  readonly locale = inject(LocaleService);
+  /** Translation key (or already-localized text) for the loading label. */
+  @Input() label = 'social.loading.default';
+  /** Translation key, or an API message that is shown as-is. */
   @Input() error: string | null = null;
-  @Input() errorTitle = 'Something went wrong';
+  /** Translation key (or already-localized text) for the error heading. */
+  @Input() errorTitle = 'social.loading.errorTitle';
   @Input() showRetry = true;
   @Output() retry = new EventEmitter<void>();
 

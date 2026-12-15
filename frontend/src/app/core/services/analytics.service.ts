@@ -112,11 +112,12 @@ export class AnalyticsService {
       catchError(() => {
         const fallback: SiteConfig = {
           brandName: 'SocialPulse',
-          brandSubtitle: 'Creator Analytics',
-          heroTitle: 'Social Channel Performance & Growth Hub',
-          heroSubtitle: 'Search any YouTube or creator handle for live channel analytics, RPM forecasts, and growth intelligence.',
-          youtubeSnippetHeader: 'Explore Connected Apps & Resources:',
-          youtubeSnippetFooter: 'Subscribe for regular updates & new releases!',
+          // Copy left empty so the UI falls back to its localized (hi/en) built-in strings.
+          brandSubtitle: '',
+          heroTitle: '',
+          heroSubtitle: '',
+          youtubeSnippetHeader: '',
+          youtubeSnippetFooter: '',
           hashtags: '',
           defaultDestinationBaseUrl: '',
           adminPortalUrl: 'https://admin.keshavsingh.in'

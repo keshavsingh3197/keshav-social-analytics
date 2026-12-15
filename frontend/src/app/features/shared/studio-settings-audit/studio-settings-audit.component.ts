@@ -1,10 +1,11 @@
 import { CommonModule } from '@angular/common';
-import { Component, computed, effect, input, signal } from '@angular/core';
+import { Component, computed, effect, inject, input, signal } from '@angular/core';
 import { RouterModule } from '@angular/router';
 import {
   StudioSettingCheckItem,
   YouTubeStudioSettingsAudit,
 } from '../../../core/models/analytics.models';
+import { LocaleService } from '../../../core/services/locale.service';
 
 type SettingsTab = 'all' | 'fix' | 'Algorithm' | 'Conversion' | 'Security' | 'myths';
 
@@ -17,26 +18,26 @@ type SettingsTab = 'all' | 'fix' | 'Algorithm' | 'Conversion' | 'Security' | 'my
       <section class="settings-card" aria-labelledby="studio-settings-audit-title">
         <div class="settings-head">
           <div>
-            <span class="settings-kicker">Channel-Aware YouTube Studio Diagnostic · 15 Settings + 5 Fake Tips</span>
-            <h3 id="studio-settings-audit-title">⚙️ 15 YouTube Studio Settings Audit &amp; Fix Checklist</h3>
+            <span class="settings-kicker">{{ locale.t('social.studio.kicker') }}</span>
+            <h3 id="studio-settings-audit-title"><span aria-hidden="true">⚙️</span> {{ locale.t('social.studio.title') }}</h3>
             <p class="settings-summary">{{ a.summaryNote }}</p>
           </div>
           <div class="settings-actions">
             <div class="live-score-pill" [class.perfect]="liveCompletedCount() === a.settings.length" role="status" aria-live="polite">
-              <span>Your Score:</span>
-              <strong>{{ liveCompletedCount() }} / {{ a.settings.length }}</strong>
+              <span>{{ locale.t('social.studio.yourScore') }}</span>
+              <strong>{{ locale.num(liveCompletedCount()) }} / {{ locale.num(a.settings.length) }}</strong>
             </div>
             <a href="https://studio.youtube.com" target="_blank" rel="noopener noreferrer" class="s-btn primary">
-              Open YouTube Studio <span aria-hidden="true">↗</span><span class="sr-only">(opens in a new tab)</span>
+              {{ locale.t('social.studio.openStudio') }} <span aria-hidden="true">↗</span><span class="sr-only">{{ locale.t('social.common.opensNewTab') }}</span>
             </a>
             <a [href]="a.guideChannelUrl || 'https://www.youtube.com/@keshavsinghworld'" target="_blank" rel="noopener noreferrer" class="s-btn">
-              <span aria-hidden="true">▶</span> Step-by-Step Video Guide <span aria-hidden="true">↗</span><span class="sr-only">(opens in a new tab)</span>
+              <span aria-hidden="true">▶</span> {{ locale.t('social.studio.videoGuide') }} <span aria-hidden="true">↗</span><span class="sr-only">{{ locale.t('social.common.opensNewTab') }}</span>
             </a>
           </div>
         </div>
 
         <!-- 15-Segment Interactive Progress Bar -->
-        <div class="segment-bar" role="group" aria-label="Settings completion tracker — toggle a setting as done">
+        <div class="segment-bar" role="group" [attr.aria-label]="locale.t('social.studio.trackerAria')">
           @for (item of a.settings; track item.id) {
             <button
               type="button"
@@ -45,7 +46,7 @@ type SettingsTab = 'all' | 'fix' | 'Algorithm' | 'Conversion' | 'Security' | 'my
               [class.fix]="!isChecked(item) && item.verdict === 'fix'"
               [class.sec]="item.number === 15"
               [title]="'#' + item.number + ' ' + item.title"
-              [attr.aria-label]="'#' + item.number + ' ' + item.title + (isChecked(item) ? ' — done' : (item.verdict === 'fix' ? ' — needs fix' : ''))"
+              [attr.aria-label]="'#' + item.number + ' ' + item.title + (isChecked(item) ? locale.t('social.studio.segDone') : (item.verdict === 'fix' ? locale.t('social.studio.segNeedsFix') : ''))"
               [attr.aria-pressed]="isChecked(item)"
               (click)="toggleChecked(item.id)">
               {{ item.number }}<span aria-hidden="true">{{ isChecked(item) ? ' ✓' : (item.number === 15 ? ' 🔒' : (item.number === 3 ? ' ⚠' : '')) }}</span>
@@ -56,29 +57,31 @@ type SettingsTab = 'all' | 'fix' | 'Algorithm' | 'Conversion' | 'Security' | 'my
             class="seg-pill myths-pill"
             [class.active]="tab() === 'myths'"
             [attr.aria-pressed]="tab() === 'myths'"
-            [attr.aria-label]="'FAKE ×' + a.fakeTips.length + ': show the fake tips'"
+            [attr.aria-label]="locale.t('social.studio.fakeAria', { count: a.fakeTips.length })"
             (click)="tab.set('myths')">
-            FAKE ×{{ a.fakeTips.length }}
+            {{ locale.t('social.studio.fakeShort', { count: a.fakeTips.length }) }}
           </button>
         </div>
 
         @if (a.stuckInLowViewTrap) {
           <div class="trap-banner" role="alert">
-            <strong>🚨 Low-View Trap Signal Detected on This Channel</strong>
-            <p>
-              Recent uploads are stuck in low initial impressions. Before changing content style, immediately fix
-              <strong>#1 Made for Kids</strong>, <strong>#2 Feature Eligibility (Custom Thumbnails)</strong>,
-              <strong>#3 Notify Subscribers (keep ON)</strong>, and <strong>#5 Video Language ({{ a.detectedLanguageHint }})</strong>.
-            </p>
+            <strong><span aria-hidden="true">🚨</span> {{ locale.t('social.studio.trapTitle') }}</strong>
+            <p>{{ locale.t('social.studio.trapIntro') }}</p>
+            <ul class="trap-list">
+              <li><strong>{{ locale.t('social.studio.trap1') }}</strong></li>
+              <li><strong>{{ locale.t('social.studio.trap2') }}</strong></li>
+              <li><strong>{{ locale.t('social.studio.trap3') }}</strong></li>
+              <li><strong>{{ locale.t('social.studio.trap5', { lang: a.detectedLanguageHint }) }}</strong></li>
+            </ul>
           </div>
         }
 
         <div class="mobile-tip-strip">
-          <span>📱 {{ a.mobileStudioTip }}</span>
-          <span class="lang-chip">Detected Language: <strong>{{ a.detectedLanguageHint }}</strong></span>
+          <span><span aria-hidden="true">📱</span> {{ a.mobileStudioTip }}</span>
+          <span class="lang-chip">{{ locale.t('social.studio.detectedLanguage') }} <strong>{{ a.detectedLanguageHint }}</strong></span>
         </div>
 
-        <div class="chip-filters" role="group" aria-label="Filter YouTube Studio settings">
+        <div class="chip-filters" role="group" [attr.aria-label]="locale.t('social.studio.filterAria')">
           @for (t of tabs(); track t.key) {
             <button
               type="button"
@@ -102,24 +105,24 @@ type SettingsTab = 'all' | 'fix' | 'Algorithm' | 'Conversion' | 'Security' | 'my
                   <div class="setting-meta">
                     <span class="num-chip">#{{ item.number }}</span>
                     <span class="verdict-chip" [attr.data-verdict]="isChecked(item) ? 'good' : item.verdict">
-                      {{ isChecked(item) ? '✅ Fixed / Verified' : verdictBadge(item.verdict) }}
+                      {{ isChecked(item) ? locale.t('social.studio.fixedVerified') : verdictBadge(item.verdict) }}
                     </span>
-                    <span class="act-chip">{{ item.act }}</span>
+                    <span class="act-chip">{{ locale.t('social.studio.act.' + item.act, item.act) }}</span>
                   </div>
                   <label class="self-check">
                     <input
                       type="checkbox"
                       [checked]="isChecked(item)"
-                      [attr.aria-label]="'Mark Done: #' + item.number + ' ' + item.title"
+                      [attr.aria-label]="locale.t('social.studio.markDoneAria', { number: item.number, title: item.title })"
                       (change)="toggleChecked(item.id)" />
-                    <span aria-hidden="true">Mark Done</span>
+                    <span aria-hidden="true">{{ locale.t('social.studio.markDone') }}</span>
                   </label>
                 </div>
 
                 <h4>{{ item.title }}</h4>
                 <div class="studio-path">⚙ {{ item.studioPath }}</div>
-                <p class="evidence-text"><strong>Channel Signal:</strong> {{ item.channelEvidence }}</p>
-                <p class="fix-text"><strong>Action:</strong> {{ item.fixRecommendation }}</p>
+                <p class="evidence-text"><strong>{{ locale.t('social.studio.channelSignal') }}</strong> {{ item.channelEvidence }}</p>
+                <p class="fix-text"><strong>{{ locale.t('social.studio.action') }}</strong> {{ item.fixRecommendation }}</p>
 
                 @if (item.steps.length > 0) {
                   <ol class="step-list">
@@ -131,8 +134,8 @@ type SettingsTab = 'all' | 'fix' | 'Algorithm' | 'Conversion' | 'Security' | 'my
               </article>
             } @empty {
               <div class="inline-empty success" role="status">
-                <span><span aria-hidden="true">🎉</span> All detected priority fixes are cleared!</span>
-                <button type="button" class="s-btn" (click)="tab.set('all')">Review all settings</button>
+                <span><span aria-hidden="true">🎉</span> {{ locale.t('social.studio.allCleared') }}</span>
+                <button type="button" class="s-btn" (click)="tab.set('all')">{{ locale.t('social.studio.reviewAll') }}</button>
               </div>
             }
           </div>
@@ -143,10 +146,10 @@ type SettingsTab = 'all' | 'fix' | 'Algorithm' | 'Conversion' | 'Security' | 'my
           <div class="myths-box">
             <div class="myths-head">
               <div>
-                <span class="myths-kicker">FACT CHECK · ZERO EXTRA VIEWS</span>
-                <h4><span aria-hidden="true">❌</span> {{ a.fakeTips.length }} Viral FAKE YouTube Setting Tips to Ignore</h4>
+                <span class="myths-kicker">{{ locale.t('social.studio.mythsKicker') }}</span>
+                <h4><span aria-hidden="true">❌</span> {{ locale.t('social.studio.mythsTitle', { count: a.fakeTips.length }) }}</h4>
               </div>
-              <span class="myths-badge" aria-hidden="true">FAKE ×{{ a.fakeTips.length }}</span>
+              <span class="myths-badge" aria-hidden="true">{{ locale.t('social.studio.fakeShort', { count: a.fakeTips.length }) }}</span>
             </div>
             <div class="myths-grid">
               @for (m of a.fakeTips; track m.number) {
@@ -154,7 +157,7 @@ type SettingsTab = 'all' | 'fix' | 'Algorithm' | 'Conversion' | 'Security' | 'my
                   <div class="myth-top">
                     <span class="myth-num">#{{ m.number }}</span>
                     <strong>{{ m.myth }}</strong>
-                    <span class="myth-stamp" aria-hidden="true">FAKE ✕</span>
+                    <span class="myth-stamp" aria-hidden="true">{{ locale.t('social.studio.fakeStamp') }}</span>
                   </div>
                   <p>{{ m.reality }}</p>
                 </div>
@@ -274,6 +277,7 @@ type SettingsTab = 'all' | 'fix' | 'Algorithm' | 'Conversion' | 'Security' | 'my
   `],
 })
 export class StudioSettingsAuditComponent {
+  readonly locale = inject(LocaleService);
   readonly audit = input<YouTubeStudioSettingsAudit | null | undefined>(null);
   readonly channelKey = input<string>('default');
 
@@ -283,20 +287,20 @@ export class StudioSettingsAuditComponent {
     const a = this.audit();
     const total = a?.settings.length ?? 0;
     return [
-      { key: 'all', icon: '', label: `All settings (${total})` },
-      { key: 'fix', icon: '🚨', label: `Needs Fix (${this.counts().fix})` },
-      { key: 'Algorithm', icon: '', label: 'Act 1: Algorithm (1–9)' },
-      { key: 'Conversion', icon: '', label: 'Act 2: Conversion (10–14)' },
-      { key: 'Security', icon: '🔒', label: 'Act 3: Security (#15)' },
-      { key: 'myths', icon: '❌', label: `${a?.fakeTips.length ?? 0} Fake Tips (${a?.fakeTips.length ?? 0})` },
+      { key: 'all', icon: '', label: this.locale.t('social.studio.tabAll', { count: total }) },
+      { key: 'fix', icon: '🚨', label: this.locale.t('social.studio.tabFix', { count: this.counts().fix }) },
+      { key: 'Algorithm', icon: '', label: this.locale.t('social.studio.tabAlgorithm') },
+      { key: 'Conversion', icon: '', label: this.locale.t('social.studio.tabConversion') },
+      { key: 'Security', icon: '🔒', label: this.locale.t('social.studio.tabSecurity') },
+      { key: 'myths', icon: '❌', label: this.locale.t('social.studio.tabMyths', { count: a?.fakeTips.length ?? 0 }) },
     ];
   });
 
   readonly tabSummary = computed(() => {
     const a = this.audit();
     if (!a) return '';
-    if (this.tab() === 'myths') return `Showing ${a.fakeTips.length} fake tips.`;
-    return `Showing ${this.visibleSettings().length} of ${a.settings.length} settings.`;
+    if (this.tab() === 'myths') return this.locale.t('social.studio.showingMyths', { count: a.fakeTips.length });
+    return this.locale.t('social.studio.showingSettings', { visible: this.visibleSettings().length, total: a.settings.length });
   });
   readonly checkedIds = signal<Record<string, boolean>>({});
 
@@ -369,9 +373,9 @@ export class StudioSettingsAuditComponent {
 
   verdictBadge(v: string): string {
     switch (v) {
-      case 'good': return '✅ Looking Good';
-      case 'fix': return '🚨 Needs Fix';
-      default: return '🔍 Verify in Studio';
+      case 'good': return this.locale.t('social.studio.verdict.good');
+      case 'fix': return this.locale.t('social.studio.verdict.fix');
+      default: return this.locale.t('social.studio.verdict.verify');
     }
   }
 }

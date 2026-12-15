@@ -1,6 +1,7 @@
 import { Component, inject } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { EcosystemConfigService } from '../../../core/services/ecosystem-config.service';
+import { LocaleService } from '../../../core/services/locale.service';
 
 @Component({
   selector: 'app-ecosystem-bar',
@@ -8,7 +9,7 @@ import { EcosystemConfigService } from '../../../core/services/ecosystem-config.
   imports: [CommonModule],
   template: `
     @if (sites().length > 0 || channels().length > 0) {
-      <nav class="ecosystem-strip" aria-label="Ecosystem Navigation">
+      <nav class="ecosystem-strip" [attr.aria-label]="locale.t('social.ecosystem.navAria')">
         <div class="ecosystem-container">
           <span class="eco-label">{{ ecoLabel() }}</span>
           <div class="eco-links">
@@ -123,10 +124,11 @@ import { EcosystemConfigService } from '../../../core/services/ecosystem-config.
 })
 export class EcosystemBarComponent {
   private ecosystem = inject(EcosystemConfigService);
+  readonly locale = inject(LocaleService);
   readonly sites = this.ecosystem.ecosystemBarSites;
   readonly channels = this.ecosystem.footerChannels;
   readonly ecoLabel = () => {
     const creator = this.ecosystem.creatorName();
-    return creator ? `${creator} Ecosystem:` : 'Ecosystem:';
+    return creator ? this.locale.t('social.ecosystem.labelCreator', { creator }) : this.locale.t('social.ecosystem.label');
   };
 }

@@ -22,24 +22,21 @@ import {
     <div class="calculator-page">
       <div class="header-box">
         <h1>{{ locale.t('social.earnings.title') }}</h1>
-        <p>
-          Simulate revenue potential from real channel view velocity or any &#64;handle. Calculate AdSense RPM,
-          brand sponsorships, and website referral affiliate earnings in seconds.
-        </p>
+        <p>{{ locale.t('social.earnings.intro') }}</p>
       </div>
 
       @if (!config() && (loadingConfig() || configError())) {
         <app-loading-state
           variant="rows"
           [count]="2"
-          label="Loading RPM benchmarks &amp; creator presets…"
-          errorTitle="Couldn't load RPM benchmarks"
+          label="social.earnings.loadingBenchmarks"
+          errorTitle="social.earnings.benchmarksError"
           [error]="configError() || null"
           (retry)="loadConfig()" />
       }
 
       <div class="handle-autofill-bar">
-        <label class="preset-lbl" for="earn-lookup-handle">🔍 Auto-fill from any &#64;handle or Channel URL:</label>
+        <label class="preset-lbl" for="earn-lookup-handle"><span aria-hidden="true">🔍</span> {{ locale.t('social.earnings.autofillLabel') }}</label>
         <form class="autofill-form" (ngSubmit)="autoFillFromHandle()">
           <input
             type="text"
@@ -47,25 +44,25 @@ import {
             autocomplete="off"
             [(ngModel)]="lookupHandle"
             name="lookupHandle"
-            placeholder="Enter @handle or YouTube URL (e.g. @mkbhd)"
+            [placeholder]="locale.t('social.earnings.autofillPlaceholder')"
             class="form-input autofill-input" />
           <button type="submit" class="btn-autofill" [disabled]="lookingUp() || !lookupHandle.trim()">
-            @if (lookingUp()) { <span class="btn-spin" aria-hidden="true"></span>Fetching... } @else { ⚡ Fetch Stats }
+            @if (lookingUp()) { <span class="btn-spin" aria-hidden="true"></span>{{ locale.t('social.earnings.fetching') }} } @else { <span aria-hidden="true">⚡</span> {{ locale.t('social.earnings.fetchStats') }} }
           </button>
         </form>
         <div class="autofill-status" aria-live="polite">
           @if (activeChannelLabel()) {
-            <span class="active-chip"><span aria-hidden="true">✓</span> Loaded: {{ activeChannelLabel() }}</span>
+            <span class="active-chip"><span aria-hidden="true">✓</span> {{ locale.t('social.earnings.loaded', { label: activeChannelLabel() }) }}</span>
           }
         </div>
         @if (lookupMsg()) {
-          <span class="lookup-err" role="alert">{{ lookupMsg() }}</span>
+          <span class="lookup-err" role="alert">{{ locale.t(lookupMsg()) }}</span>
         }
       </div>
 
       @if (channels().length > 0) {
         <div class="live-preset-bar" role="group" aria-labelledby="earn-saved-label">
-          <span class="preset-lbl" id="earn-saved-label">⚡ Load My Saved Channel Metrics:</span>
+          <span class="preset-lbl" id="earn-saved-label"><span aria-hidden="true">⚡</span> {{ locale.t('social.earnings.savedChannels') }}</span>
           @for (ch of channels(); track ch.id) {
             <button
               type="button"
@@ -73,8 +70,8 @@ import {
               [class.active]="activeChannelLabel() === ch.channelName + ' (' + ch.channelHandle + ')'"
               [attr.aria-pressed]="activeChannelLabel() === ch.channelName + ' (' + ch.channelHandle + ')'"
               (click)="applyChannelPreset(ch)">
-              <span>▶ {{ ch.channelName }}</span>
-              <small>{{ ch.channelHandle }} • {{ ch.totalViewsLast30Days | number }} views</small>
+              <span><span aria-hidden="true">▶</span> {{ ch.channelName }}</span>
+              <small>{{ locale.t('social.earnings.channelViews', { handle: ch.channelHandle, views: locale.num(ch.totalViewsLast30Days) }) }}</small>
             </button>
           }
         </div>
@@ -83,10 +80,10 @@ import {
       <div class="calculator-layout">
         <!-- Controls Panel -->
         <section class="controls-panel" aria-labelledby="earn-params-title">
-          <h2 id="earn-params-title">Channel Parameters</h2>
+          <h2 id="earn-params-title">{{ locale.t('social.earnings.paramsTitle') }}</h2>
 
           <div class="control-group">
-            <span class="group-label" id="earn-platform-label">Platform</span>
+            <span class="group-label" id="earn-platform-label">{{ locale.t('social.earnings.platform') }}</span>
             <div class="platform-selector" role="group" aria-labelledby="earn-platform-label">
               @for (bench of benchmarks(); track bench.platform) {
                 <button 
@@ -102,11 +99,11 @@ import {
           </div>
 
           <div class="control-group">
-            <label for="earn-niche">Content Niche</label>
+            <label for="earn-niche">{{ locale.t('social.earnings.niche') }}</label>
             <select id="earn-niche" [ngModel]="request().niche" (ngModelChange)="onNicheChange($event)" class="form-input">
               @for (niche of niches(); track niche.id) {
                 <option [value]="niche.name">
-                  {{ niche.name }} (RPM: \${{ niche.minRpmUsd }} - \${{ niche.maxRpmUsd }})
+                  {{ locale.t('social.earnings.nicheOption', { name: niche.name, min: locale.usd(niche.minRpmUsd, 2), max: locale.usd(niche.maxRpmUsd, 2) }) }}
                 </option>
               }
             </select>
@@ -114,15 +111,15 @@ import {
 
           <div class="control-group">
             <div class="label-row">
-              <label for="earn-monthlyViews">Monthly Traffic / Views</label>
-              <span class="val-highlight" aria-hidden="true">{{ request().monthlyViews | number }} views</span>
+              <label for="earn-monthlyViews">{{ locale.t('social.earnings.monthlyViews') }}</label>
+              <span class="val-highlight" aria-hidden="true">{{ locale.t('social.earnings.viewsValue', { views: locale.num(request().monthlyViews) }) }}</span>
             </div>
             <input id="earn-monthlyViews" 
               type="range" 
               min="10000" 
               max="2000000" 
               step="10000" 
-              [attr.aria-valuetext]="(request().monthlyViews | number) + ' views per month'"
+              [attr.aria-valuetext]="locale.t('social.earnings.viewsPerMonth', { views: locale.num(request().monthlyViews) })"
               [ngModel]="request().monthlyViews" 
               (ngModelChange)="updateNumericField('monthlyViews', $event)"
               class="range-slider" />
@@ -130,15 +127,15 @@ import {
 
           <div class="control-group">
             <div class="label-row">
-              <label for="earn-estimatedRpm">Estimated RPM (Ad Revenue per 1,000 views)</label>
-              <span class="val-highlight" aria-hidden="true">\${{ request().estimatedRpm }}</span>
+              <label for="earn-estimatedRpm">{{ locale.t('social.earnings.rpm') }}</label>
+              <span class="val-highlight" aria-hidden="true">{{ locale.usd(request().estimatedRpm, 2) }}</span>
             </div>
             <input id="earn-estimatedRpm" 
               type="range" 
               min="0.5" 
               max="15.0" 
               step="0.25" 
-              [attr.aria-valuetext]="'$' + request().estimatedRpm + ' per 1,000 views'"
+              [attr.aria-valuetext]="locale.t('social.earnings.rpmValueText', { amount: locale.usd(request().estimatedRpm, 2) })"
               [ngModel]="request().estimatedRpm" 
               (ngModelChange)="updateNumericField('estimatedRpm', $event)"
               class="range-slider" />
@@ -146,22 +143,22 @@ import {
 
           <div class="control-group">
             <div class="label-row">
-              <label for="earn-monthlySponsorshipDeals">Monthly Sponsorship Deals</label>
-              <span class="val-highlight" aria-hidden="true">{{ request().monthlySponsorshipDeals }} deal(s)</span>
+              <label for="earn-monthlySponsorshipDeals">{{ locale.t('social.earnings.deals') }}</label>
+              <span class="val-highlight" aria-hidden="true">{{ locale.t('social.earnings.dealsValue', { count: locale.num(request().monthlySponsorshipDeals) }) }}</span>
             </div>
             <input id="earn-monthlySponsorshipDeals" 
               type="range" 
               min="0" 
               max="6" 
               step="1" 
-              [attr.aria-valuetext]="request().monthlySponsorshipDeals + ' deals per month'"
+              [attr.aria-valuetext]="locale.t('social.earnings.dealsValueText', { count: locale.num(request().monthlySponsorshipDeals) })"
               [ngModel]="request().monthlySponsorshipDeals" 
               (ngModelChange)="updateNumericField('monthlySponsorshipDeals', $event)"
               class="range-slider" />
           </div>
 
           <div class="control-group">
-            <label for="earn-avgSponsorshipRate">Avg Sponsorship Deal Payout ($)</label>
+            <label for="earn-avgSponsorshipRate">{{ locale.t('social.earnings.dealPayout') }}</label>
             <input id="earn-avgSponsorshipRate" 
               type="number" 
               inputmode="decimal"
@@ -175,23 +172,23 @@ import {
               class="form-input"
               [class.invalid]="sponsorshipRateError()" />
             @if (sponsorshipRateError(); as msg) {
-              <small class="field-error" id="earn-avgSponsorshipRate-err">{{ msg }}</small>
+              <small class="field-error" id="earn-avgSponsorshipRate-err">{{ locale.t(msg) }}</small>
             } @else {
-              <small class="field-hint" id="earn-avgSponsorshipRate-hint">Allowed range: $0 – $1,000,000 per deal.</small>
+              <small class="field-hint" id="earn-avgSponsorshipRate-hint">{{ locale.t('social.earnings.dealPayoutHint') }}</small>
             }
           </div>
 
           <div class="control-group">
             <div class="label-row">
-              <label for="earn-affiliateConversionRatePercentage">Affiliate / Sibling Website Conversion (%)</label>
-              <span class="val-highlight" aria-hidden="true">{{ request().affiliateConversionRatePercentage }}%</span>
+              <label for="earn-affiliateConversionRatePercentage">{{ locale.t('social.earnings.affiliate') }}</label>
+              <span class="val-highlight" aria-hidden="true">{{ locale.num(request().affiliateConversionRatePercentage, 2) }}%</span>
             </div>
             <input id="earn-affiliateConversionRatePercentage" 
               type="range" 
               min="0.1" 
               max="2.5" 
               step="0.1" 
-              [attr.aria-valuetext]="request().affiliateConversionRatePercentage + ' percent'"
+              [attr.aria-valuetext]="locale.t('social.earnings.percentValueText', { value: locale.num(request().affiliateConversionRatePercentage, 2) })"
               [ngModel]="request().affiliateConversionRatePercentage" 
               (ngModelChange)="updateNumericField('affiliateConversionRatePercentage', $event)"
               class="range-slider" />
@@ -199,31 +196,31 @@ import {
         </section>
 
         <!-- Live Projection Result Panel -->
-        <section class="results-panel" aria-label="Projected earnings" [attr.aria-busy]="calculating()">
+        <section class="results-panel" [attr.aria-label]="locale.t('social.earnings.resultsAria')" [attr.aria-busy]="calculating()">
           @if (calcError()) {
             <app-loading-state
-              errorTitle="Couldn't calculate earnings"
+              errorTitle="social.earnings.calcError"
               [error]="calcError()"
               (retry)="recalculate()" />
           }
           @if (report(); as rep) {
             <div class="summary-hero">
-              <span class="hero-lbl">Total Estimated Monthly Income</span>
-              <div class="hero-amount">\${{ rep.totalEstimatedMonthlyRevenue | number }}</div>
-              <span class="hero-sub">(\${{ rep.totalEstimatedYearlyRevenue | number }} projected annually)</span>
+              <span class="hero-lbl">{{ locale.t('social.earnings.totalMonthly') }}</span>
+              <div class="hero-amount">{{ locale.usd(rep.totalEstimatedMonthlyRevenue, 2) }}</div>
+              <span class="hero-sub">{{ locale.t('social.earnings.yearly', { amount: locale.usd(rep.totalEstimatedYearlyRevenue, 2) }) }}</span>
               <div class="effective-rpm-chip">
-                Effective RPM across all streams: <strong>\${{ rep.effectiveRpm }}</strong> / 1k views
+                {{ locale.t('social.earnings.effectiveRpm') }} <strong>{{ locale.usd(rep.effectiveRpm, 2) }}</strong> {{ locale.t('social.earnings.per1k') }}
               </div>
             </div>
 
             <div class="streams-breakdown">
-              <h3 id="earn-streams-title">Revenue Streams Distribution</h3>
+              <h3 id="earn-streams-title">{{ locale.t('social.earnings.streamsTitle') }}</h3>
               <div class="stream-bars">
                 @for (stream of rep.streams; track stream.streamName) {
                   <div class="stream-item">
                     <div class="st-info">
-                      <span class="st-name">{{ stream.streamName }}</span>
-                      <span class="st-amt">\${{ stream.amount | number }} ({{ stream.percentageShare }}%)</span>
+                      <span class="st-name">{{ streamLabel(stream.streamName) }}</span>
+                      <span class="st-amt">{{ locale.usd(stream.amount, 2) }} ({{ locale.num(stream.percentageShare, 1) }}%)</span>
                     </div>
                     <div class="bar-bg" aria-hidden="true">
                       <div class="bar-fill" [style.width.%]="stream.percentageShare"></div>
@@ -234,7 +231,7 @@ import {
             </div>
 
             <div class="monetization-tips">
-              <h3><span aria-hidden="true">💡</span> High-ROI Monetization Actions</h3>
+              <h3><span aria-hidden="true">💡</span> {{ locale.t('social.earnings.tipsTitle') }}</h3>
               <ul>
                 @for (tip of rep.monetizationOpportunities; track tip) {
                   <li>{{ tip }}</li>
@@ -244,7 +241,7 @@ import {
           } @else if (!calcError() && !configError() && !loadingConfig() && !calculating()) {
             <div class="results-empty" role="status">
               <span aria-hidden="true">📊</span>
-              <p>Adjust the channel parameters to see your projected monthly income.</p>
+              <p>{{ locale.t('social.earnings.empty') }}</p>
             </div>
           }
 
@@ -548,6 +545,7 @@ export class EarningsCalculatorComponent implements OnInit {
 
   readonly config = signal<EarningsConfig | null>(null);
   readonly loadingConfig = signal(true);
+  /** Error/validation signals hold translation keys (or API messages shown as-is). */
   readonly configError = signal('');
   readonly calcError = signal('');
   readonly calculating = signal(false);
@@ -589,7 +587,7 @@ export class EarningsCalculatorComponent implements OnInit {
     this.analytics.getEarningsConfig()
       .pipe(finalize(() => this.loadingConfig.set(false)))
       .subscribe({
-        error: () => this.configError.set('The RPM benchmark service is not responding. Check your connection and try again.'),
+        error: () => this.configError.set('social.earnings.benchmarksErrorBody'),
         next: cfg => {
           this.config.set(cfg);
           const active = this.analytics.activeLookup();
@@ -632,7 +630,7 @@ export class EarningsCalculatorComponent implements OnInit {
       },
       error: (err) => {
         this.lookingUp.set(false);
-        this.lookupMsg.set(err?.error?.message || 'Unable to fetch channel metrics.');
+        this.lookupMsg.set(err?.error?.message || 'social.earnings.lookupFailed');
       }
     });
   }
@@ -687,15 +685,25 @@ export class EarningsCalculatorComponent implements OnInit {
   onSponsorshipRateChange(rawValue: unknown): void {
     const val = Number(rawValue);
     if (rawValue === null || rawValue === '' || !Number.isFinite(val)) {
-      this.sponsorshipRateError.set('Enter a payout amount in dollars.');
+      this.sponsorshipRateError.set('social.earnings.dealPayoutRequired');
       return;
     }
     if (val < 0 || val > 1_000_000) {
-      this.sponsorshipRateError.set('Payout must be between $0 and $1,000,000.');
+      this.sponsorshipRateError.set('social.earnings.dealPayoutRange');
       return;
     }
     this.sponsorshipRateError.set('');
     this.updateNumericField('avgSponsorshipRate', val);
+  }
+
+  /** Localized name for the calculator's revenue-stream codes (unknown names shown as sent). */
+  streamLabel(name: string): string {
+    switch (name) {
+      case 'Direct Ads / AdSense': return this.locale.t('social.earnings.stream.ads');
+      case 'Brand Sponsorships': return this.locale.t('social.earnings.stream.sponsorships');
+      case 'Affiliate & Link Conversions': return this.locale.t('social.earnings.stream.affiliate');
+      default: return name;
+    }
   }
 
   recalculate(): void {
@@ -705,7 +713,7 @@ export class EarningsCalculatorComponent implements OnInit {
       .pipe(finalize(() => this.calculating.set(false)))
       .subscribe({
         next: rep => this.report.set(rep),
-        error: () => this.calcError.set('The earnings projection could not be calculated right now.')
+        error: () => this.calcError.set('social.earnings.calcErrorBody')
       });
   }
 }

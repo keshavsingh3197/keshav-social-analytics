@@ -6,7 +6,7 @@ import { finalize } from 'rxjs';
 import { AnalyticsService } from '../../core/services/analytics.service';
 import { EcosystemConfigService } from '../../core/services/ecosystem-config.service';
 import { AuthService } from '../../core/services/auth.service';
-import { LocaleService } from '../../core/services/locale.service';
+import { LocaleService, TranslationParams } from '../../core/services/locale.service';
 import { AdSlotComponent } from '../shared/ad-slot/ad-slot.component';
 import { LoadingStateComponent } from '../shared/loading/loading-state.component';
 import { FunnelCampaign, SiteConfig } from '../../core/models/analytics.models';
@@ -21,14 +21,11 @@ import { FunnelCampaign, SiteConfig } from '../../core/models/analytics.models';
         <div class="header-box-row">
           <div>
             <h1>{{ locale.t('social.funnel.title') }}</h1>
-            <p>
-              Convert video viewers and social visitors into tracked website sessions and conversions.
-              Each signed-in creator manages their own private campaigns and short tracking URLs (<code>/t/...</code>).
-            </p>
+            <p>{{ locale.t('social.funnel.intro') }}</p>
           </div>
           @if (studioPortalUrl(); as studioUrl) {
             <a [href]="studioUrl + '/automation'" target="_blank" rel="noopener" class="btn-studio-auto">
-              ⚡ Open Daily Auto-Post Studio →
+              <span aria-hidden="true">⚡</span> {{ locale.t('social.funnel.autoPost') }} <span aria-hidden="true">→</span>
             </a>
           }
         </div>
@@ -36,13 +33,9 @@ import { FunnelCampaign, SiteConfig } from '../../core/models/analytics.models';
 
       <!-- Quick Funnel Presets -->
       <section class="preset-section">
-        <h3>🚀 {{ ecosystemTitle() }}</h3>
+        <h3><span aria-hidden="true">🚀</span> {{ ecosystemTitle() }}</h3>
         <p class="section-sub">
-          @if (auth.isAuthenticated()) {
-            Generate or copy trackable referral links in your private funnel workspace:
-          } @else {
-            Featured connected destinations (sign in to create your own tracked referral links):
-          }
+          {{ locale.t(auth.isAuthenticated() ? 'social.funnel.presetSubAuth' : 'social.funnel.presetSubAnon') }}
         </p>
 
         <div class="preset-grid">
@@ -51,18 +44,18 @@ import { FunnelCampaign, SiteConfig } from '../../core/models/analytics.models';
               <div class="preset-icon">{{ site.icon || '🌐' }}</div>
               <div class="preset-details">
                 <strong>{{ site.name }}</strong>
-                <span>Target: {{ site.url.replace('https://', '') }}</span>
+                <span>{{ locale.t('social.funnel.target', { url: site.url.replace('https://', '') }) }}</span>
               </div>
               @if (findCampaignByDestination(site.url); as matched) {
                 <button (click)="copyLink(matched.trackingSlug)" class="btn-preset">
-                  📋 Copy Link
+                  <span aria-hidden="true">📋</span> {{ locale.t('social.funnel.copyLink') }}
                 </button>
               } @else if (auth.isAuthenticated()) {
-                <button (click)="createEcosystemCampaign(site.name + ' Funnel', site.url, 'yt-' + site.key)" class="btn-preset" [disabled]="creatingPresetSlug() === ('yt-' + site.key)">
-                  @if (creatingPresetSlug() === ('yt-' + site.key)) { <span class="btn-spin" aria-hidden="true"></span>Generating… } @else { Generate Link }
+                <button (click)="createEcosystemCampaign(locale.t('social.funnel.presetTitle', { name: site.name }), site.url, 'yt-' + site.key)" class="btn-preset" [disabled]="creatingPresetSlug() === ('yt-' + site.key)">
+                  @if (creatingPresetSlug() === ('yt-' + site.key)) { <span class="btn-spin" aria-hidden="true"></span>{{ locale.t('social.funnel.generating') }} } @else { {{ locale.t('social.funnel.generateLink') }} }
                 </button>
               } @else {
-                <a [href]="site.url" target="_blank" rel="noopener" class="btn-preset-link">Visit →</a>
+                <a [href]="site.url" target="_blank" rel="noopener" class="btn-preset-link">{{ locale.t('social.funnel.visit') }} <span aria-hidden="true">→</span></a>
               }
             </div>
           }
@@ -72,47 +65,47 @@ import { FunnelCampaign, SiteConfig } from '../../core/models/analytics.models';
       <!-- Create Custom Campaign Bar (Authenticated Users - Private per User) -->
       @if (auth.isAuthenticated()) {
         <section class="create-card">
-          <h3>Create New Private Tracked Campaign Link</h3>
+          <h3>{{ locale.t('social.funnel.createTitle') }}</h3>
           <div class="form-row">
             <input 
               type="text" 
               [ngModel]="campaignTitle()" 
-              aria-label="Campaign title"
+              [attr.aria-label]="locale.t('social.funnel.campaignTitleAria')"
               (ngModelChange)="campaignTitle.set($event)"
-              placeholder="Campaign Title (e.g. YouTube Video #45 Link)" 
+              [placeholder]="locale.t('social.funnel.campaignTitlePlaceholder')"
               class="f-input" />
             <input 
               type="text" 
               [ngModel]="campaignSource()" 
-              aria-label="Traffic source"
+              [attr.aria-label]="locale.t('social.funnel.sourceAria')"
               (ngModelChange)="campaignSource.set($event)"
-              placeholder="Source (e.g. YouTube Description)" 
+              [placeholder]="locale.t('social.funnel.sourcePlaceholder')"
               class="f-input" />
             <input 
               type="text" 
               [ngModel]="campaignDestination()" 
-              aria-label="Destination URL"
+              [attr.aria-label]="locale.t('social.funnel.destinationAria')"
               inputmode="url"
               autocomplete="url"
               (ngModelChange)="campaignDestination.set($event)"
-              placeholder="Destination URL (https://...)" 
+              [placeholder]="locale.t('social.funnel.destinationPlaceholder')"
               class="f-input" />
             <button (click)="submitCampaign()" class="btn-create" [disabled]="creating()">
-              @if (creating()) { <span class="btn-spin" aria-hidden="true"></span>Creating… } @else { Create Funnel }
+              @if (creating()) { <span class="btn-spin" aria-hidden="true"></span>{{ locale.t('social.funnel.creating') }} } @else { {{ locale.t('social.funnel.create') }} }
             </button>
           </div>
           @if (statusMessage(); as msg) {
-            <div class="status-toast" role="status" aria-live="polite">{{ msg }}</div>
+            <div class="status-toast" role="status" aria-live="polite">{{ locale.t(msg.key, msg.params) }}</div>
           }
         </section>
       } @else {
         <section class="create-card admin-lock-card">
           <div class="lock-row">
-            <span>🔐 Sign in with SSO to create your own tracked <code>/t/...</code> funnel links and view your private click/conversion metrics.</span>
-            <button (click)="auth.loginRedirect()" class="btn-preset">Sign in with SSO</button>
+            <span><span aria-hidden="true">🔐</span> {{ locale.t('social.funnel.signInPrompt') }}</span>
+            <button (click)="auth.loginRedirect()" class="btn-preset">{{ locale.t('social.header.signIn') }}</button>
           </div>
           @if (statusMessage(); as msg) {
-            <div class="status-toast" role="status" aria-live="polite">{{ msg }}</div>
+            <div class="status-toast" role="status" aria-live="polite">{{ locale.t(msg.key, msg.params) }}</div>
           }
         </section>
       }
@@ -122,32 +115,32 @@ import { FunnelCampaign, SiteConfig } from '../../core/models/analytics.models';
       <!-- Active Campaigns Table -->
       <section class="campaigns-section">
         <div class="campaigns-head">
-          <h3>Active Traffic Campaigns & Conversion Metrics</h3>
+          <h3>{{ locale.t('social.funnel.campaignsTitle') }}</h3>
           @if (auth.isAdmin()) {
-            <a routerLink="/admin" class="manage-link">Manage all funnels in Admin →</a>
+            <a routerLink="/admin" class="manage-link">{{ locale.t('social.funnel.manageAdmin') }} <span aria-hidden="true">→</span></a>
           }
         </div>
         @if (loadingCampaigns() || campaignsError()) {
           <app-loading-state
             variant="rows"
             [count]="3"
-            label="Loading active traffic campaigns…"
-            errorTitle="Couldn't load campaigns"
+            label="social.funnel.loadingCampaigns"
+            errorTitle="social.funnel.campaignsError"
             [error]="campaignsError() || null"
             (retry)="loadCampaigns()" />
         } @else {
-          <div class="table-wrap" role="region" aria-label="Active traffic campaigns" tabindex="0">
+          <div class="table-wrap" role="region" [attr.aria-label]="locale.t('social.funnel.tableAria')" tabindex="0">
             <table class="funnel-table">
               <thead>
                 <tr>
-                  <th scope="col">Campaign</th>
-                  <th scope="col">Source Platform</th>
-                  <th scope="col">Destination Target</th>
-                  <th scope="col">Tracked Link</th>
-                  <th scope="col">Clicks</th>
-                  <th scope="col">Conversions</th>
-                  <th scope="col">Conversion Rate</th>
-                  <th scope="col">Actions</th>
+                  <th scope="col">{{ locale.t('social.funnel.colCampaign') }}</th>
+                  <th scope="col">{{ locale.t('social.funnel.colSource') }}</th>
+                  <th scope="col">{{ locale.t('social.funnel.colDestination') }}</th>
+                  <th scope="col">{{ locale.t('social.funnel.colLink') }}</th>
+                  <th scope="col">{{ locale.t('social.funnel.colClicks') }}</th>
+                  <th scope="col">{{ locale.t('social.funnel.colConversions') }}</th>
+                  <th scope="col">{{ locale.t('social.funnel.colRate') }}</th>
+                  <th scope="col">{{ locale.t('social.funnel.colActions') }}</th>
                 </tr>
               </thead>
               <tbody>
@@ -161,17 +154,17 @@ import { FunnelCampaign, SiteConfig } from '../../core/models/analytics.models';
                         <code class="slug-code">{{ trackingUrl(camp.trackingSlug) }}</code>
                       </a>
                     </td>
-                    <td><strong>{{ camp.totalClicks | number }}</strong></td>
-                    <td>{{ camp.conversions | number }}</td>
+                    <td><strong>{{ locale.num(camp.totalClicks) }}</strong></td>
+                    <td>{{ locale.num(camp.conversions) }}</td>
                     <td>
-                      <span class="c-rate">{{ camp.conversionRatePercentage }}%</span>
+                      <span class="c-rate">{{ locale.num(camp.conversionRatePercentage, 2) }}%</span>
                     </td>
                     <td>
                       <div class="row-btns">
-                        <button type="button" (click)="copyLink(camp.trackingSlug)" class="btn-copy" [attr.aria-label]="'Copy tracked link for ' + camp.title"><span aria-hidden="true">📋</span> Copy</button>
+                        <button type="button" (click)="copyLink(camp.trackingSlug)" class="btn-copy" [attr.aria-label]="locale.t('social.funnel.copyAria', { title: camp.title })"><span aria-hidden="true">📋</span> {{ locale.t('social.funnel.copy') }}</button>
                         @if (auth.isAuthenticated()) {
-                          <button type="button" (click)="recordUserConversion(camp)" class="btn-copy conv" [attr.aria-label]="'+1 conversion for ' + camp.title" [disabled]="busyCampaignId() === camp.id">+1 Conv</button>
-                          <button type="button" (click)="deleteUserCampaign(camp)" class="btn-copy del" [attr.aria-label]="'Delete ' + camp.title" [disabled]="busyCampaignId() === camp.id">Delete</button>
+                          <button type="button" (click)="recordUserConversion(camp)" class="btn-copy conv" [attr.aria-label]="locale.t('social.funnel.addConversionAria', { title: camp.title })" [disabled]="busyCampaignId() === camp.id">{{ locale.t('social.funnel.addConversion') }}</button>
+                          <button type="button" (click)="deleteUserCampaign(camp)" class="btn-copy del" [attr.aria-label]="locale.t('social.funnel.deleteAria', { title: camp.title })" [disabled]="busyCampaignId() === camp.id">{{ locale.t('social.funnel.delete') }}</button>
                         }
                       </div>
                     </td>
@@ -180,9 +173,9 @@ import { FunnelCampaign, SiteConfig } from '../../core/models/analytics.models';
                   <tr>
                     <td colspan="8" class="empty-row">
                       <span class="empty-row-icon" aria-hidden="true">🎯</span>
-                      <strong>No traffic funnel campaigns yet.</strong>
+                      <strong>{{ locale.t('social.funnel.empty') }}</strong>
                       @if (auth.isAuthenticated()) {
-                        <span>Create your first tracked link with the form above.</span>
+                        <span>{{ locale.t('social.funnel.emptyHint') }}</span>
                       }
                     </td>
                   </tr>
@@ -195,18 +188,18 @@ import { FunnelCampaign, SiteConfig } from '../../core/models/analytics.models';
 
       <!-- Video Description Template Generator -->
       <section class="description-template-card">
-        <h3><span aria-hidden="true">📝</span> Pre-formatted YouTube Video Description Template</h3>
-        <p class="section-sub">Dynamically built from your active ecosystem URLs & funnel links:</p>
-        <div class="template-box" role="region" aria-label="Video description template" tabindex="0">
+        <h3><span aria-hidden="true">📝</span> {{ locale.t('social.funnel.snippetTitle') }}</h3>
+        <p class="section-sub">{{ locale.t('social.funnel.snippetSub') }}</p>
+        <div class="template-box" role="region" [attr.aria-label]="locale.t('social.funnel.snippetAria')" tabindex="0">
           <pre>{{ videoDescriptionSnippet() }}</pre>
         </div>
         <div class="snippet-actions">
           <button type="button" (click)="copySnippet()" class="btn-snippet" [class.copied]="snippetCopyState() === 'copied'">
-            @if (snippetCopyState() === 'copied') { <span aria-hidden="true">✓</span> Copied! } @else { <span aria-hidden="true">📋</span> Copy Description Snippet }
+            @if (snippetCopyState() === 'copied') { <span aria-hidden="true">✓</span> {{ locale.t('social.funnel.copied') }} } @else { <span aria-hidden="true">📋</span> {{ locale.t('social.funnel.copySnippet') }} }
           </button>
           <span class="snippet-feedback" role="status" aria-live="polite" [class.error]="snippetCopyState() === 'failed'">
-            @if (snippetCopyState() === 'copied') { Description template copied to clipboard. }
-            @if (snippetCopyState() === 'failed') { Copy blocked by the browser — select the text above and copy it manually. }
+            @if (snippetCopyState() === 'copied') { {{ locale.t('social.funnel.snippetCopied') }} }
+            @if (snippetCopyState() === 'failed') { {{ locale.t('social.funnel.snippetBlocked') }} }
           </span>
         </div>
       </section>
@@ -470,22 +463,23 @@ export class TrafficFunnelComponent implements OnInit {
   readonly creatingPresetSlug = signal<string | null>(null);
   readonly busyCampaignId = signal<string | null>(null);
   readonly campaignTitle = signal('');
-  readonly campaignSource = signal('YouTube Description');
+  readonly campaignSource = signal(this.locale.t('social.funnel.defaultSource'));
   readonly campaignDestination = signal('');
-  readonly statusMessage = signal<string | null>(null);
+  /** Status as a translation key (or an API message shown as-is) + params, so it follows language switches. */
+  readonly statusMessage = signal<{ key: string; params?: TranslationParams } | null>(null);
 
   readonly ecosystemTitle = computed(() => {
     if (this.auth.isAdmin()) {
       const creator = this.ecosystem.creatorName();
-      return creator ? `${creator} Ecosystem Funnels` : 'Connected Ecosystem Funnels';
+      return creator ? this.locale.t('social.funnel.ecosystemCreator', { creator }) : this.locale.t('social.funnel.ecosystemConnected');
     }
-    return 'Quick Funnel Destinations';
+    return this.locale.t('social.funnel.quickDestinations');
   });
 
   readonly videoDescriptionSnippet = computed(() => {
     const cfg = this.siteConfig();
-    const header = cfg?.youtubeSnippetHeader || 'Explore Connected Apps & Resources:';
-    const footer = cfg?.youtubeSnippetFooter || 'Subscribe for regular updates & new releases!';
+    const header = cfg?.youtubeSnippetHeader || this.locale.t('social.funnel.snippetHeader');
+    const footer = cfg?.youtubeSnippetFooter || this.locale.t('social.funnel.snippetFooter');
     const channelHashtags = this.auth.isAdmin()
       ? (this.ecosystem.primaryYouTubeChannel()?.hashtags?.map(h => `#${h.replace(/^#+/, '')}`).join(' ') || '')
       : '';
@@ -517,7 +511,7 @@ export class TrafficFunnelComponent implements OnInit {
       .pipe(finalize(() => this.loadingCampaigns.set(false)))
       .subscribe({
         next: c => this.campaigns.set(c),
-        error: () => this.campaignsError.set('The campaign list could not be loaded. Check your connection and try again.')
+        error: () => this.campaignsError.set('social.funnel.campaignsErrorBody')
       });
   }
 
@@ -536,7 +530,7 @@ export class TrafficFunnelComponent implements OnInit {
   submitCampaign(): void {
     const title = this.campaignTitle().trim();
     const destinationUrl = this.campaignDestination().trim();
-    const sourcePlatform = this.campaignSource().trim() || 'YouTube Description';
+    const sourcePlatform = this.campaignSource().trim() || this.locale.t('social.funnel.defaultSource');
     if (!title || !destinationUrl || this.creating()) return;
     this.creating.set(true);
 
@@ -557,14 +551,14 @@ export class TrafficFunnelComponent implements OnInit {
       next: (camp) => {
         this.campaigns.update(list => [camp, ...list]);
         this.campaignTitle.set('');
-        this.campaignSource.set('YouTube Description');
+        this.campaignSource.set(this.locale.t('social.funnel.defaultSource'));
         this.campaignDestination.set(this.siteConfig()?.defaultDestinationBaseUrl || this.promoSites()[0]?.url || '');
-        this.showStatus(`Created funnel campaign "${camp.title}"`);
+        this.showStatus('social.funnel.created', { title: camp.title });
       },
       error: (err) => {
         this.showStatus(err?.status === 403 || err?.status === 401
-          ? 'Admin sign-in is required to create funnels.'
-          : 'Failed to create campaign on server.');
+          ? 'social.funnel.adminRequired'
+          : 'social.funnel.createFailed');
       }
     });
   }
@@ -588,7 +582,7 @@ export class TrafficFunnelComponent implements OnInit {
           this.campaigns.update(list => [c, ...list]);
           this.copyLink(c.trackingSlug);
         },
-        error: () => this.showStatus('Admin role required to register new funnel links.')
+        error: () => this.showStatus('social.funnel.adminRoleRequired')
       });
     } else {
       this.copyLink(existing.trackingSlug);
@@ -597,8 +591,15 @@ export class TrafficFunnelComponent implements OnInit {
 
   copyLink(slug: string): void {
     const url = this.trackingUrl(slug);
-    navigator.clipboard?.writeText(url);
-    this.showStatus(`Copied tracked link: ${url}`);
+    const clipboard = typeof navigator !== 'undefined' ? navigator.clipboard : undefined;
+    if (!clipboard?.writeText) {
+      this.showStatus('social.funnel.copyLinkFailed', { url });
+      return;
+    }
+    clipboard.writeText(url).then(
+      () => this.showStatus('social.funnel.copiedLink', { url }),
+      () => this.showStatus('social.funnel.copyLinkFailed', { url })
+    );
   }
 
   recordUserConversion(camp: FunnelCampaign): void {
@@ -609,7 +610,7 @@ export class TrafficFunnelComponent implements OnInit {
       .subscribe({
         next: (updated) => {
           this.campaigns.update(list => list.map(c => c.id === updated.id ? updated : c));
-          this.showStatus(`Recorded conversion for "${camp.title}"`);
+          this.showStatus('social.funnel.recordedConversion', { title: camp.title });
         }
       });
   }
@@ -622,7 +623,7 @@ export class TrafficFunnelComponent implements OnInit {
       .subscribe({
         next: () => {
           this.campaigns.update(list => list.filter(c => c.id !== camp.id));
-          this.showStatus(`Removed funnel "${camp.title}"`);
+          this.showStatus('social.funnel.removed', { title: camp.title });
         }
       });
   }
@@ -642,7 +643,8 @@ export class TrafficFunnelComponent implements OnInit {
     clipboard.writeText(this.videoDescriptionSnippet()).then(() => settle('copied'), () => settle('failed'));
   }
 
-  private showStatus(msg: string): void {
+  private showStatus(key: string, params?: TranslationParams): void {
+    const msg = { key, params };
     this.statusMessage.set(msg);
     setTimeout(() => {
       if (this.statusMessage() === msg) {

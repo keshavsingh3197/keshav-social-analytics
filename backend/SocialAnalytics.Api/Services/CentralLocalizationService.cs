@@ -132,14 +132,10 @@ public sealed class CentralLocalizationService
                 ? requested
                 : policy.DefaultLocale);
 
-        var merged = new Dictionary<string, string>(StringComparer.OrdinalIgnoreCase);
-        ApplyEntries(merged, BuiltInFallback(effectiveLocale));
-        if (snap.TranslationsByLocale.TryGetValue("en", out var centralEn))
-            ApplyEntries(merged, centralEn);
-        if (snap.TranslationsByLocale.TryGetValue(effectiveLocale, out var centralTarget))
-            ApplyEntries(merged, centralTarget);
-        if (local.OverrideCentralLocalization && local.LocalOverrides.TryGetValue(effectiveLocale, out var localMap))
-            ApplyEntries(merged, localMap);
+        var merged = MergeBundleEntries(
+            effectiveLocale,
+            snap.TranslationsByLocale,
+            local.OverrideCentralLocalization ? local.LocalOverrides : null);
 
         var version = $"{effectiveLocale}:{snap.LoadedAtUtc.Ticks:x}:{local.UpdatedAtUtc.Ticks:x}";
         return new LocalizationBundleResponse(
@@ -406,6 +402,26 @@ public sealed class CentralLocalizationService
         return list.Select(l => l with { IsDefault = string.Equals(l.Code, policy.DefaultLocale, StringComparison.OrdinalIgnoreCase) }).ToList();
     }
 
+    /// <summary>
+    /// Builds a bundle that contains only text in <paramref name="locale"/>: built-in fallback, then the
+    /// central catalogue for that locale, then per-site overrides. English catalogue entries are NOT
+    /// layered under other locales — doing so made the Hindi UI show English for any key the central
+    /// catalogue had only in English. The SPA keeps its own hi/en fallback for keys missing here.
+    /// </summary>
+    public static Dictionary<string, string> MergeBundleEntries(
+        string locale,
+        IReadOnlyDictionary<string, Dictionary<string, string>> centralTranslationsByLocale,
+        IReadOnlyDictionary<string, Dictionary<string, string>>? localOverrides)
+    {
+        var merged = new Dictionary<string, string>(StringComparer.OrdinalIgnoreCase);
+        ApplyEntries(merged, BuiltInFallback(locale));
+        if (centralTranslationsByLocale.TryGetValue(locale, out var centralTarget))
+            ApplyEntries(merged, centralTarget);
+        if (localOverrides is not null && localOverrides.TryGetValue(locale, out var localMap))
+            ApplyEntries(merged, localMap);
+        return merged;
+    }
+
     private static void ApplyEntries(IDictionary<string, string> target, IReadOnlyDictionary<string, string> source)
     {
         foreach (var kv in source)
@@ -464,13 +480,13 @@ public sealed class CentralLocalizationService
                 ["social.nav.admin"] = "एडमिन",
                 ["social.brand.sub"] = "क्रिएटर एनालिटिक्स एवं ग्रोथ हब",
                 ["social.hero.title"] = "सोशल चैनल प्रदर्शन और ग्रोथ हब",
-                ["social.hero.subtitle"] = "YouTube, Instagram और Facebook पर लाइव एंगेजमेंट ट्रैक करें, कमाई का अनुमान लगाएं और दर्शक ट्रैफिक बढ़ाएं।",
+                ["social.hero.subtitle"] = "किसी भी YouTube या सोशल हैंडल को खोजें और तुरंत एनालिटिक्स, RPM अनुमान व ग्रोथ सुझाव पाएं — या साइन इन करके अपने निजी चैनल जोड़ें।",
                 ["social.earnings.title"] = "💰 क्रिएटर कमाई एवं RPM कैलकुलेटर",
                 ["social.advisor.title"] = "🚀 ग्रोथ एडवाइज़र एवं चैनल फ़िक्स स्टूडियो",
                 ["social.funnel.title"] = "🎯 ट्रैफिक फ़नल और लिंक कन्वर्ज़न इंजन",
                 ["social.kpi.viewsPerSub"] = "व्यूज़ / सब्सक्राइबर (आउटलायर स्कोर)",
-                ["social.seedWarning.title"] = "🚫 कभी भी Paid Subscribers या Sub4Sub न लें — अपनी Seed Audience बचाएं",
-                ["social.seedWarning.body"] = "हर नए वीडियो को YouTube सबसे पहले आपके सब्सक्राइबर्स और दर्शकों की Watch History वाली Seed Audience को दिखाकर अन्य वीडियो से तुलना (Compare) करता है। यदि Paid या नकली सब्सक्राइबर्स वीडियो को Skip कर देते हैं, तो शुरुआती CTR व Watch Time गिर जाता है और YouTube आपके वीडियो को नए दर्शकों तक आगे नहीं बढ़ाता (साथ ही YPP Fake Engagement पॉलिसी का जोखिम भी रहता है)। हमेशा केवल वास्तविक (Organic) दर्शक ही जोड़ें।",
+                ["social.seedWarning.title"] = "🚫 कभी भी पैसे देकर सब्सक्राइबर न खरीदें और न ही Sub4Sub करें — अपनी शुरुआती (सीड) ऑडियंस बचाएं",
+                ["social.seedWarning.body"] = "YouTube हर नए वीडियो को पहले आपके सब्सक्राइबर्स और दर्शकों की देखने की हिस्ट्री से मेल खाती एक छोटी शुरुआती (सीड) ऑडियंस को दिखाकर दूसरे वीडियो से तुलना करता है। यदि खरीदे गए या निष्क्रिय सब्सक्राइबर वीडियो जल्दी छोड़ देते हैं, तो शुरुआती CTR और वॉच टाइम गिर जाते हैं, YouTube आपका वीडियो नए दर्शकों तक नहीं पहुंचाता और YPP की नकली एंगेजमेंट नीति के उल्लंघन का जोखिम भी रहता है। हमेशा केवल आपके विषय में रुचि रखने वाले असली दर्शक ही जोड़ें।",
                 ["ecosystem.language.label"] = "भाषा",
             }
             : new Dictionary<string, string>(StringComparer.OrdinalIgnoreCase)

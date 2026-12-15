@@ -48,7 +48,49 @@ public sealed class CentralLocalizationTests : IDisposable
         var hiBundle = await service.GetBundleAsync("hi");
         Assert.Equal("hi", hiBundle.Locale);
         Assert.Equal("सोशल चैनल प्रदर्शन और ग्रोथ हब", hiBundle.Entries["social.hero.title"]);
-        Assert.Contains("Paid Subscribers", hiBundle.Entries["social.seedWarning.title"], StringComparison.OrdinalIgnoreCase);
+        Assert.Contains("सब्सक्राइबर", hiBundle.Entries["social.seedWarning.title"], StringComparison.Ordinal);
+        Assert.DoesNotContain("Paid Subscribers", hiBundle.Entries["social.seedWarning.title"], StringComparison.OrdinalIgnoreCase);
+    }
+
+    [Fact]
+    public void MergeBundleEntries_HindiBundle_NeverFallsBackToEnglishCatalogueText()
+    {
+        var central = new Dictionary<string, Dictionary<string, string>>(StringComparer.OrdinalIgnoreCase)
+        {
+            ["en"] = new(StringComparer.OrdinalIgnoreCase)
+            {
+                ["social.hero.title"] = "Central English Title",
+                ["social.onlyInEnglish"] = "Only English text",
+            },
+            ["hi"] = new(StringComparer.OrdinalIgnoreCase)
+            {
+                ["social.nav.dashboard"] = "केंद्रीय डैशबोर्ड",
+            },
+        };
+
+        var hi = CentralLocalizationService.MergeBundleEntries("hi", central, null);
+        Assert.Equal("सोशल चैनल प्रदर्शन और ग्रोथ हब", hi["social.hero.title"]); // built-in Hindi, not central English
+        Assert.Equal("केंद्रीय डैशबोर्ड", hi["social.nav.dashboard"]);            // central Hindi wins over built-in
+        Assert.False(hi.ContainsKey("social.onlyInEnglish"));                    // English-only key is left to the SPA's Hindi fallback
+
+        var en = CentralLocalizationService.MergeBundleEntries("en", central, null);
+        Assert.Equal("Central English Title", en["social.hero.title"]);
+        Assert.Equal("Only English text", en["social.onlyInEnglish"]);
+    }
+
+    [Fact]
+    public void MergeBundleEntries_AppliesPerSiteOverridesForTheSameLocaleOnly()
+    {
+        var central = new Dictionary<string, Dictionary<string, string>>(StringComparer.OrdinalIgnoreCase);
+        var overrides = new Dictionary<string, Dictionary<string, string>>(StringComparer.OrdinalIgnoreCase)
+        {
+            ["en"] = new(StringComparer.OrdinalIgnoreCase) { ["social.nav.admin"] = "Control Room" },
+            ["hi"] = new(StringComparer.OrdinalIgnoreCase) { ["social.nav.admin"] = "नियंत्रण कक्ष" },
+        };
+
+        Assert.Equal("नियंत्रण कक्ष", CentralLocalizationService.MergeBundleEntries("hi", central, overrides)["social.nav.admin"]);
+        Assert.Equal("Control Room", CentralLocalizationService.MergeBundleEntries("en", central, overrides)["social.nav.admin"]);
+        Assert.Equal("एडमिन", CentralLocalizationService.MergeBundleEntries("hi", central, null)["social.nav.admin"]);
     }
 
     [Fact]

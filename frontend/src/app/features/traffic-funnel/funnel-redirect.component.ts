@@ -1,6 +1,7 @@
 import { Component, OnInit, inject, signal } from '@angular/core';
 import { ActivatedRoute, RouterLink } from '@angular/router';
 import { AnalyticsService } from '../../core/services/analytics.service';
+import { LocaleService } from '../../core/services/locale.service';
 
 @Component({
   selector: 'app-funnel-redirect',
@@ -11,14 +12,14 @@ import { AnalyticsService } from '../../core/services/analytics.service';
       <div class="redirect-card">
         @if (!error()) {
           <div class="icon" aria-hidden="true">🚀</div>
-          <h1>Redirecting to Destination…</h1>
-          <p role="status">Recording funnel visit for <code>/t/{{ slug() }}</code></p>
+          <h1>{{ locale.t('social.redirect.title') }}</h1>
+          <p role="status">{{ locale.t('social.redirect.recording') }} <code>/t/{{ slug() }}</code></p>
           <div class="progress" aria-hidden="true"><span></span></div>
         } @else {
           <div class="icon" aria-hidden="true">⚠️</div>
-          <h1>Tracking Link Not Found</h1>
-          <p role="alert">{{ error() }}</p>
-          <a routerLink="/funnel" class="back-btn">Back to Traffic Funnels</a>
+          <h1>{{ locale.t('social.redirect.notFound') }}</h1>
+          <p role="alert">{{ locale.t(error()) }}</p>
+          <a routerLink="/funnel" class="back-btn">{{ locale.t('social.redirect.back') }}</a>
         }
       </div>
     </div>
@@ -39,6 +40,7 @@ import { AnalyticsService } from '../../core/services/analytics.service';
 export class FunnelRedirectComponent implements OnInit {
   private route = inject(ActivatedRoute);
   private analytics = inject(AnalyticsService);
+  readonly locale = inject(LocaleService);
 
   slug = signal('');
   error = signal('');
@@ -47,7 +49,7 @@ export class FunnelRedirectComponent implements OnInit {
     const slug = this.route.snapshot.paramMap.get('slug') || '';
     this.slug.set(slug);
     if (!slug) {
-      this.error.set('No tracking slug specified.');
+      this.error.set('social.redirect.noSlug');
       return;
     }
 
@@ -56,11 +58,11 @@ export class FunnelRedirectComponent implements OnInit {
         if (res?.destination) {
           window.location.href = res.destination;
         } else {
-          this.error.set('Campaign destination is missing.');
+          this.error.set('social.redirect.noDestination');
         }
       },
       error: () => {
-        this.error.set('This tracking slug does not exist or is inactive.');
+        this.error.set('social.redirect.inactive');
       }
     });
   }

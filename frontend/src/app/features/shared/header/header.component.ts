@@ -12,12 +12,12 @@ import { LocaleService } from '../../../core/services/locale.service';
   template: `
     <header class="main-header">
       <div class="header-container">
-        <a routerLink="/" class="brand-link" aria-label="SocialPulse home">
+        <a routerLink="/" class="brand-link" [attr.aria-label]="locale.t('social.brand.homeAria')">
           <div class="brand-badge"><span aria-hidden="true">⚡</span> SocialPulse</div>
           <span class="brand-sub">{{ brandSubtitle() }}</span>
         </a>
 
-        <nav class="nav-links" aria-label="Primary">
+        <nav class="nav-links" [attr.aria-label]="locale.t('social.nav.primary')">
           <a routerLink="/dashboard" routerLinkActive="active-nav" ariaCurrentWhenActive="page"><span aria-hidden="true">📊</span> {{ locale.t('social.nav.dashboard') }}</a>
           <a routerLink="/earnings" routerLinkActive="active-nav" ariaCurrentWhenActive="page"><span aria-hidden="true">💰</span> {{ locale.t('social.nav.earnings') }}</a>
           <a routerLink="/advisor" routerLinkActive="active-nav" ariaCurrentWhenActive="page"><span aria-hidden="true">🚀</span> {{ locale.t('social.nav.advisor') }}</a>
@@ -49,12 +49,12 @@ import { LocaleService } from '../../../core/services/locale.service';
             <div class="user-chip">
               <span class="user-avatar" aria-hidden="true">{{ auth.user()?.displayName?.charAt(0) || 'U' }}</span>
               <span class="user-name" [title]="auth.user()?.displayName || ''">{{ auth.user()?.displayName }}</span>
-              <span class="user-role">{{ auth.user()?.roles?.[0] || 'User' }}</span>
-              <button type="button" (click)="logout()" class="btn-logout" title="Sign out from SSO">Sign Out</button>
+              <span class="user-role">{{ auth.user()?.roles?.[0] || locale.t('social.header.userRole') }}</span>
+              <button type="button" (click)="logout()" class="btn-logout" [title]="locale.t('social.header.signOutTitle')">{{ locale.t('social.header.signOut') }}</button>
             </div>
           } @else {
             <button type="button" (click)="login()" class="btn-sso-login">
-              <span>Sign in with SSO</span>
+              <span>{{ locale.t('social.header.signIn') }}</span>
             </button>
           }
         </div>
@@ -259,7 +259,7 @@ export class HeaderComponent {
 
   readonly brandSubtitle = computed(() => {
     const creator = this.ecosystem.creatorName();
-    return creator ? `${creator} Analytics` : this.locale.t('social.brand.sub');
+    return creator ? this.locale.t('social.brand.creatorAnalytics', { creator }) : this.locale.t('social.brand.sub');
   });
 
   login(): void {
