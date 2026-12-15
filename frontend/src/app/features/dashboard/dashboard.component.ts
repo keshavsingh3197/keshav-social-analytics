@@ -6,7 +6,7 @@ import { finalize } from 'rxjs';
 import { AnalyticsService } from '../../core/services/analytics.service';
 import { EcosystemConfigService } from '../../core/services/ecosystem-config.service';
 import { AuthService } from '../../core/services/auth.service';
-import { LocaleService } from '../../core/services/locale.service';
+import { LocaleService, TranslationParams } from '../../core/services/locale.service';
 import { AdSlotComponent } from '../shared/ad-slot/ad-slot.component';
 import { ChannelAnalyzerComponent } from '../shared/channel-analyzer/channel-analyzer.component';
 import { LoadingStateComponent } from '../shared/loading/loading-state.component';
@@ -27,21 +27,21 @@ import {
     <div class="dashboard-page">
       @if (adminDenied()) {
         <div class="alert-banner" role="alert">
-          <span><span aria-hidden="true">🛡️</span> <strong>Admin Access Required:</strong> Only users with the <code>Admin</code> role can open the Analytics Admin Console.</span>
-          <button type="button" (click)="dismissDenied()" class="alert-close" aria-label="Dismiss message">✕</button>
+          <span><span aria-hidden="true">🛡️</span> <strong>{{ locale.t('social.dash.adminRequired') }}</strong> {{ locale.t('social.dash.adminRequiredBody') }}</span>
+          <button type="button" (click)="dismissDenied()" class="alert-close" [attr.aria-label]="locale.t('social.common.dismissMessage')">✕</button>
         </div>
       }
 
       @if (analytics.backendOffline()) {
         <div class="alert-banner warn" role="status">
-          <span>⚠️ Backend analytics service is waking up or unreachable right now. Live metrics will appear once connected.</span>
+          <span><span aria-hidden="true">⚠️</span> {{ locale.t('social.dash.backendOffline') }}</span>
         </div>
       }
 
-      @if (statusToast()) {
+      @if (statusToast(); as toast) {
         <div class="alert-banner info" role="status" aria-live="polite">
-          <span>{{ statusToast() }}</span>
-          <button type="button" (click)="statusToast.set('')" class="alert-close" aria-label="Dismiss message">✕</button>
+          <span>{{ locale.t(toast.key, toast.params) }}</span>
+          <button type="button" (click)="statusToast.set(null)" class="alert-close" [attr.aria-label]="locale.t('social.common.dismissMessage')">✕</button>
         </div>
       }
 
@@ -51,9 +51,9 @@ import {
           <div class="hero-badge">
             <span class="pulse-dot" aria-hidden="true"></span>
             @if (auth.isAuthenticated()) {
-              <span>Private Workspace • {{ verifiedCount() }} / {{ channels().length }} Connected</span>
+              <span>{{ locale.t('social.dash.badgePrivate', { verified: verifiedCount(), total: channels().length }) }}</span>
             } @else {
-              <span>Instant Live Channel Analyzer • Public Creator Intelligence</span>
+              <span>{{ locale.t('social.dash.badgePublic') }}</span>
             }
           </div>
           <h1 id="dashboard-hero-title">{{ locale.language() === 'hi' ? locale.t('social.hero.title') : (siteConfig()?.heroTitle || locale.t('social.hero.title')) }}</h1>
@@ -61,18 +61,18 @@ import {
             {{ locale.language() === 'hi' ? locale.t('social.hero.subtitle') : (siteConfig()?.heroSubtitle || locale.t('social.hero.subtitle')) }}
           </p>
           <div class="hero-cta-group">
-            <a routerLink="/earnings" class="btn btn-primary">💰 Calculate Earnings</a>
-            <a routerLink="/advisor" class="btn btn-secondary">🚀 Growth Advisor</a>
-            <a routerLink="/funnel" class="btn btn-outline">🎯 Traffic Funnels</a>
+            <a routerLink="/earnings" class="btn btn-primary"><span aria-hidden="true">💰</span> {{ locale.t('social.dash.ctaEarnings') }}</a>
+            <a routerLink="/advisor" class="btn btn-secondary"><span aria-hidden="true">🚀</span> {{ locale.t('social.dash.ctaAdvisor') }}</a>
+            <a routerLink="/funnel" class="btn btn-outline"><span aria-hidden="true">🎯</span> {{ locale.t('social.dash.ctaFunnels') }}</a>
             @if (oauthConfigured() && auth.isAuthenticated()) {
               <button type="button" (click)="connectYouTube()" [disabled]="oauthConnecting()" class="btn btn-yt">
-                ▶ {{ oauthConnecting() ? 'Opening Google...' : 'Connect YouTube' }}
+                <span aria-hidden="true">▶</span> {{ oauthConnecting() ? locale.t('social.dash.openingGoogle') : locale.t('social.dash.connectYouTube') }}
               </button>
             } @else if (!auth.isAuthenticated()) {
-              <button type="button" (click)="auth.loginRedirect()" class="btn btn-outline">🔐 Sign in to Connect Channels</button>
+              <button type="button" (click)="auth.loginRedirect()" class="btn btn-outline"><span aria-hidden="true">🔐</span> {{ locale.t('social.dash.signInToConnect') }}</button>
             }
             @if (auth.isAdmin()) {
-              <a routerLink="/admin" class="btn btn-admin">🛡️ Admin Console</a>
+              <a routerLink="/admin" class="btn btn-admin"><span aria-hidden="true">🛡️</span> {{ locale.t('social.dash.adminConsole') }}</a>
             }
           </div>
         </div>
@@ -80,19 +80,19 @@ import {
         <div class="hero-kpi-grid">
           <div class="stat-pill">
             <span class="stat-num">{{ totalViewsLabel() }}</span>
-            <span class="stat-label">{{ auth.isAuthenticated() && channels().length > 0 ? 'My Tracked Views (30d)' : 'Analyzed Channel Views' }}</span>
+            <span class="stat-label">{{ locale.t(auth.isAuthenticated() && channels().length > 0 ? 'social.dash.statMyViews' : 'social.dash.statAnalyzedViews') }}</span>
           </div>
           <div class="stat-pill">
             <span class="stat-num">{{ totalFollowersLabel() }}</span>
-            <span class="stat-label">{{ auth.isAuthenticated() && channels().length > 0 ? 'My Total Audience' : 'Analyzed Subscribers' }}</span>
+            <span class="stat-label">{{ locale.t(auth.isAuthenticated() && channels().length > 0 ? 'social.dash.statMyAudience' : 'social.dash.statAnalyzedSubs') }}</span>
           </div>
           <div class="stat-pill">
-            <span class="stat-num">{{ loading() ? '…' : activeVideoCount() }}</span>
-            <span class="stat-label">Recent Videos Loaded</span>
+            <span class="stat-num">{{ loading() ? '…' : locale.num(activeVideoCount()) }}</span>
+            <span class="stat-label">{{ locale.t('social.dash.statRecentVideos') }}</span>
           </div>
           <div class="stat-pill accent">
-            <span class="stat-num">{{ loading() ? '…' : ('$' + (totalRevenue() | number:'1.0-0')) }}</span>
-            <span class="stat-label">Est. Monthly RPM Rev</span>
+            <span class="stat-num">{{ loading() ? '…' : locale.usd(totalRevenue(), 0) }}</span>
+            <span class="stat-label">{{ locale.t('social.dash.statMonthlyRev') }}</span>
           </div>
         </div>
       </section>
@@ -105,16 +105,16 @@ import {
       @if (auth.isAuthenticated()) {
         <section class="workspace-bar">
           <div class="workspace-info">
-            <h3>👤 My Private Channel Workspace</h3>
-            <p>Only channels you connect or save are shown here. Other visitors cannot view your analytics.</p>
+            <h3><span aria-hidden="true">👤</span> {{ locale.t('social.dash.workspaceTitle') }}</h3>
+            <p>{{ locale.t('social.dash.workspaceBody') }}</p>
           </div>
           <div class="workspace-controls">
             @if (oauthConfigured()) {
               <button type="button" (click)="connectYouTube()" [disabled]="oauthConnecting()" class="btn btn-yt">
-                ▶ {{ oauthConnecting() ? 'Connecting...' : 'Connect YouTube via OAuth' }}
+                <span aria-hidden="true">▶</span> {{ oauthConnecting() ? locale.t('social.dash.connecting') : locale.t('social.dash.connectOAuth') }}
               </button>
             } @else {
-              <span class="oauth-hint">Use Instant Search above &amp; click "+ Save to My Channels" to add any &#64;handle automatically.</span>
+              <span class="oauth-hint">{{ locale.t('social.dash.oauthHint') }}</span>
             }
           </div>
         </section>
@@ -128,10 +128,10 @@ import {
                 }
                 <div class="conn-meta">
                   <strong>{{ conn.channelTitle }}</strong>
-                  <span>{{ conn.channelHandle || conn.channelId }} • {{ conn.needsReconnect ? 'Reconnect needed' : 'OAuth linked' }}</span>
+                  <span>{{ conn.channelHandle || conn.channelId }} • {{ locale.t(conn.needsReconnect ? 'social.dash.reconnectNeeded' : 'social.dash.oauthLinked') }}</span>
                 </div>
-                <button type="button" class="btn-chip" (click)="syncOAuthConnection(conn.channelId)" [attr.aria-label]="'Sync ' + conn.channelTitle">Sync</button>
-                <button type="button" class="btn-chip danger" (click)="disconnectOAuth(conn.channelId)" [attr.aria-label]="'Disconnect ' + conn.channelTitle">Disconnect</button>
+                <button type="button" class="btn-chip" (click)="syncOAuthConnection(conn.channelId)" [attr.aria-label]="locale.t('social.dash.syncAria', { name: conn.channelTitle })">{{ locale.t('social.dash.sync') }}</button>
+                <button type="button" class="btn-chip danger" (click)="disconnectOAuth(conn.channelId)" [attr.aria-label]="locale.t('social.dash.disconnectAria', { name: conn.channelTitle })">{{ locale.t('social.dash.disconnect') }}</button>
               </div>
             }
           </section>
@@ -139,32 +139,23 @@ import {
       } @else {
         <section class="empty-state-card">
           <div class="empty-icon" aria-hidden="true">🔐</div>
-          <h2>Your Personal Analytics Workspace Is Private</h2>
-          <p>
-            Search and analyze any creator &#64;handle above right away — or sign in with SSO to connect your YouTube account,
-            track your own channels privately, and create trackable monetization funnels.
-          </p>
+          <h2>{{ locale.t('social.dash.privateTitle') }}</h2>
+          <p>{{ locale.t('social.dash.privateBody') }}</p>
           <div class="empty-actions">
-            <button type="button" (click)="auth.loginRedirect()" class="btn btn-primary">Sign in with SSO</button>
+            <button type="button" (click)="auth.loginRedirect()" class="btn btn-primary">{{ locale.t('social.header.signIn') }}</button>
           </div>
         </section>
       }
 
       @if (auth.isAuthenticated() && loading() && channels().length === 0) {
-        <app-loading-state variant="cards" [count]="3" label="Loading workspace channels & live analytics…" />
+        <app-loading-state variant="cards" [count]="3" label="social.dash.loadingWorkspace" />
       }
 
       @if (auth.isAuthenticated() && !loading() && channels().length === 0) {
         <section class="empty-state-card">
           <div class="empty-icon" aria-hidden="true">📡</div>
-          <h2>No Saved Channels in Your Workspace Yet</h2>
-          <p>
-            Search your YouTube &#64;handle or channel name above and click <strong>+ Save to My Channels</strong>
-            @if (oauthConfigured()) {
-              <span>, or click <strong>Connect YouTube via OAuth</strong> above</span>
-            }
-            to start tracking your private metrics.
-          </p>
+          <h2>{{ locale.t('social.dash.noChannelsTitle') }}</h2>
+          <p>{{ locale.t(oauthConfigured() ? 'social.dash.noChannelsBodyOAuth' : 'social.dash.noChannelsBody') }}</p>
         </section>
       }
 
@@ -173,10 +164,10 @@ import {
         <section class="section">
           <div class="section-header">
             <div>
-              <h2>Platform Distribution &amp; RPM Value</h2>
-              <span class="section-sub">Aggregated privately from your connected workspace channels</span>
+              <h2>{{ locale.t('social.dash.platformTitle') }}</h2>
+              <span class="section-sub">{{ locale.t('social.dash.platformSub') }}</span>
             </div>
-            <span class="section-tag">{{ platformSummaries().length }} Active Platform(s)</span>
+            <span class="section-tag">{{ locale.t('social.dash.activePlatforms', { count: locale.num(platformSummaries().length) }) }}</span>
           </div>
 
           <div class="grid grid-3">
@@ -186,28 +177,28 @@ import {
                   <div class="plat-title-wrap">
                     <span class="plat-badge">{{ getPlatformIcon(summary.platform) }} {{ summary.platform }}</span>
                     @if (summary.channelCount) {
-                      <small class="plat-count">{{ summary.channelCount }} channel(s)</small>
+                      <small class="plat-count">{{ locale.t('social.dash.channelCount', { count: locale.num(summary.channelCount) }) }}</small>
                     }
                   </div>
-                  <span class="plat-rev">\${{ summary.estimatedEarningsMonthly | number:'1.0-2' }}/mo</span>
+                  <span class="plat-rev">{{ locale.t('social.dash.perMonth', { amount: locale.usd(summary.estimatedEarningsMonthly, 2) }) }}</span>
                 </div>
                 <div class="plat-body">
                   <div class="metric">
-                    <span class="m-val">{{ summary.totalAudience | number }}</span>
-                    <span class="m-lbl">Audience / Subs</span>
+                    <span class="m-val">{{ locale.num(summary.totalAudience) }}</span>
+                    <span class="m-lbl">{{ locale.t('social.dash.audienceSubs') }}</span>
                   </div>
                   <div class="metric">
-                    <span class="m-val">{{ summary.totalViews | number }}</span>
-                    <span class="m-lbl">Tracked Views</span>
+                    <span class="m-val">{{ locale.num(summary.totalViews) }}</span>
+                    <span class="m-lbl">{{ locale.t('social.dash.trackedViews') }}</span>
                   </div>
                   <div class="metric">
-                    <span class="m-val">{{ summary.avgEngagement }}%</span>
-                    <span class="m-lbl">Avg Engagement</span>
+                    <span class="m-val">{{ locale.num(summary.avgEngagement, 2) }}%</span>
+                    <span class="m-lbl">{{ locale.t('social.dash.avgEngagement') }}</span>
                   </div>
                 </div>
                 <div class="share-bar-wrap">
                   <div class="share-labels">
-                    <span>Traffic Share</span>
+                    <span>{{ locale.t('social.dash.trafficShare') }}</span>
                     <strong>{{ platformViewShare(summary.totalViews) }}%</strong>
                   </div>
                   <div class="share-track">
@@ -225,12 +216,12 @@ import {
         <section class="section">
           <div class="section-header">
             <div>
-              <h2>My Connected Channels &amp; Live Index</h2>
-              <span class="section-sub">Your private synced channels and connected social accounts</span>
+              <h2>{{ locale.t('social.dash.channelsTitle') }}</h2>
+              <span class="section-sub">{{ locale.t('social.dash.channelsSub') }}</span>
             </div>
-            <div class="filter-pills" role="group" aria-label="Filter channels by platform">
+            <div class="filter-pills" role="group" [attr.aria-label]="locale.t('social.dash.filterAria')">
               <button type="button" [class.active]="selectedPlatform() === 'ALL'" [attr.aria-pressed]="selectedPlatform() === 'ALL'" (click)="selectedPlatform.set('ALL')">
-                All ({{ channels().length }})
+                {{ locale.t('social.dash.filterAll', { count: locale.num(channels().length) }) }}
               </button>
               @for (plat of availablePlatforms(); track plat) {
                 <button type="button" [class.active]="selectedPlatform() === plat" [attr.aria-pressed]="selectedPlatform() === plat" (click)="selectedPlatform.set(plat)">
@@ -240,18 +231,18 @@ import {
             </div>
           </div>
 
-          <div class="table-container" role="region" aria-label="Connected channels table" tabindex="0">
+          <div class="table-container" role="region" [attr.aria-label]="locale.t('social.dash.channelsTableAria')" tabindex="0">
             <table class="data-table">
               <thead>
                 <tr>
-                  <th scope="col">Channel / Account</th>
-                  <th scope="col">Source</th>
-                  <th scope="col">Niche</th>
-                  <th scope="col">Subscribers</th>
-                  <th scope="col">Recent / 30d Views</th>
-                  <th scope="col">Latest Videos</th>
-                  <th scope="col">RPM / Est. Rev</th>
-                  <th scope="col">Synced / Actions</th>
+                  <th scope="col">{{ locale.t('social.dash.colChannel') }}</th>
+                  <th scope="col">{{ locale.t('social.dash.colSource') }}</th>
+                  <th scope="col">{{ locale.t('social.dash.colNiche') }}</th>
+                  <th scope="col">{{ locale.t('social.dash.colSubscribers') }}</th>
+                  <th scope="col">{{ locale.t('social.dash.colViews') }}</th>
+                  <th scope="col">{{ locale.t('social.dash.colLatest') }}</th>
+                  <th scope="col">{{ locale.t('social.dash.colRevenue') }}</th>
+                  <th scope="col">{{ locale.t('social.dash.colSynced') }}</th>
                 </tr>
               </thead>
               <tbody>
@@ -267,7 +258,7 @@ import {
                         <div class="channel-identity">
                           @if (channel.channelUrl) {
                             <a [href]="channel.channelUrl" target="_blank" rel="noopener noreferrer" class="ch-link">
-                              {{ channel.channelName }} <span aria-hidden="true">↗</span><span class="sr-only">(opens in a new tab)</span>
+                              {{ channel.channelName }} <span aria-hidden="true">↗</span><span class="sr-only">{{ locale.t('social.common.opensNewTab') }}</span>
                             </a>
                           } @else {
                             <strong>{{ channel.channelName }}</strong>
@@ -278,23 +269,23 @@ import {
                     </td>
                     <td>
                       <span class="source-pill" [class.live]="channel.isVerifiedLive">
-                        {{ channel.isVerifiedLive ? '● ' : '' }}{{ channel.dataSource || 'Admin' }}
+                        {{ channel.isVerifiedLive ? '● ' : '' }}{{ channel.dataSource || locale.t('social.dash.sourceAdmin') }}
                       </span>
                     </td>
                     <td><span class="niche-chip">{{ channel.niche }}</span></td>
-                    <td><strong>{{ channel.followersOrSubscribers | number }}</strong></td>
-                    <td><strong>{{ channel.totalViewsLast30Days | number }}</strong></td>
-                    <td>{{ channel.recentVideos?.length || channel.videosOrPostsCount }}</td>
+                    <td><strong>{{ locale.num(channel.followersOrSubscribers) }}</strong></td>
+                    <td><strong>{{ locale.num(channel.totalViewsLast30Days) }}</strong></td>
+                    <td>{{ locale.num(channel.recentVideos?.length || channel.videosOrPostsCount) }}</td>
                     <td>
-                      <span class="rev-pill">\${{ channel.estimatedMonthlyRevenue || 0 | number:'1.0-2' }}</span>
-                      <small class="rpm-sub">\${{ channel.rpmUsd || 0 }} RPM</small>
+                      <span class="rev-pill">{{ locale.usd(channel.estimatedMonthlyRevenue || 0, 2) }}</span>
+                      <small class="rpm-sub">{{ locale.t('social.dash.rpmSuffix', { amount: locale.usd(channel.rpmUsd || 0, 2) }) }}</small>
                     </td>
                     <td class="sync-date">
-                      <div>{{ channel.lastSyncedAt ? (channel.lastSyncedAt | date:'MMM d, HH:mm') : (channel.lastUpdated | date:'MMM d') }}</div>
+                      <div>{{ channel.lastSyncedAt ? locale.date(channel.lastSyncedAt, 'dayMonthTime') : locale.date(channel.lastUpdated, 'dayMonth') }}</div>
                       @if (!channel.isAdminOwned && auth.isAuthenticated()) {
                         <div class="row-actions">
-                          <button type="button" class="btn-chip" (click)="refreshUserChannel(channel.id)" [attr.aria-label]="'Refresh ' + channel.channelName">Refresh</button>
-                          <button type="button" class="btn-chip danger" (click)="removeUserChannel(channel.id)" [attr.aria-label]="'Remove ' + channel.channelName">Remove</button>
+                          <button type="button" class="btn-chip" (click)="refreshUserChannel(channel.id)" [attr.aria-label]="locale.t('social.dash.refreshAria', { name: channel.channelName })">{{ locale.t('social.dash.refresh') }}</button>
+                          <button type="button" class="btn-chip danger" (click)="removeUserChannel(channel.id)" [attr.aria-label]="locale.t('social.dash.removeAria', { name: channel.channelName })">{{ locale.t('social.dash.remove') }}</button>
                         </div>
                       }
                     </td>
@@ -313,10 +304,10 @@ import {
         <section class="section">
           <div class="section-header">
             <div>
-              <h2>📺 Latest Live Videos &amp; Engagement</h2>
-              <span class="section-sub">Real videos pulled directly from your connected YouTube channel feeds</span>
+              <h2><span aria-hidden="true">📺</span> {{ locale.t('social.dash.videosTitle') }}</h2>
+              <span class="section-sub">{{ locale.t('social.dash.videosSub') }}</span>
             </div>
-            <span class="section-tag">{{ recentVideos().length }} Recent Uploads</span>
+            <span class="section-tag">{{ locale.t('social.dash.recentUploads', { count: locale.num(recentVideos().length) }) }}</span>
           </div>
 
           <div class="videos-grid">
@@ -324,14 +315,14 @@ import {
               <a [href]="vid.url" target="_blank" rel="noopener noreferrer" class="video-card">
                 <div class="thumb-wrap">
                   <img [src]="vid.thumbnailUrl" [alt]="vid.title" loading="lazy" decoding="async" />
-                  <span class="views-badge"><span aria-hidden="true">👁</span><span class="sr-only">Views:</span> {{ vid.views | number }}</span>
+                  <span class="views-badge"><span aria-hidden="true">👁</span><span class="sr-only">{{ locale.t('social.dash.viewsSr') }}</span> {{ locale.num(vid.views) }}</span>
                 </div>
                 <div class="video-body">
                   <span class="vid-channel">{{ vid.channelName }} • {{ vid.channelHandle }}</span>
                   <h4>{{ vid.title }}</h4>
                   <div class="vid-meta">
-                    <span>{{ vid.publishedAt | date:'mediumDate' }}</span>
-                    <span class="watch-cta">Watch on YouTube →</span>
+                    <span>{{ locale.date(vid.publishedAt) }}</span>
+                    <span class="watch-cta">{{ locale.t('social.dash.watchOnYouTube') }} <span aria-hidden="true">→</span></span>
                   </div>
                 </div>
               </a>
@@ -345,10 +336,10 @@ import {
         <section class="section">
           <div class="section-header">
             <div>
-              <h2>🌐 Ecosystem Traffic Destinations</h2>
-              <span class="section-sub">Route channel traffic directly into connected web portals</span>
+              <h2><span aria-hidden="true">🌐</span> {{ locale.t('social.dash.promoTitle') }}</h2>
+              <span class="section-sub">{{ locale.t('social.dash.promoSub') }}</span>
             </div>
-            <a routerLink="/funnel" class="manage-link">Build Funnel Links →</a>
+            <a routerLink="/funnel" class="manage-link">{{ locale.t('social.dash.buildFunnel') }} <span aria-hidden="true">→</span></a>
           </div>
           <div class="cross-promo-grid">
             @for (site of promoSites(); track site.key) {
@@ -356,10 +347,10 @@ import {
                    [class.studio-card]="site.key === 'studio'"
                    [class.panchang-card]="site.key === 'panchang'"
                    [class.sibling-card]="site.key !== 'studio' && site.key !== 'panchang'">
-                <div class="promo-tag">Ecosystem App</div>
+                <div class="promo-tag">{{ locale.t('social.dash.ecosystemApp') }}</div>
                 <h3>{{ site.icon || '🌐' }} {{ site.name }}</h3>
-                <p>{{ site.description || 'Open this connected web platform.' }}</p>
-                <a [href]="site.url" target="_blank" rel="noopener noreferrer" class="btn btn-accent">Open {{ site.name }} →</a>
+                <p>{{ site.description || locale.t('social.dash.promoFallback') }}</p>
+                <a [href]="site.url" target="_blank" rel="noopener noreferrer" class="btn btn-accent">{{ locale.t('social.dash.openSite', { name: site.name }) }} <span aria-hidden="true">→</span></a>
               </div>
             }
           </div>
@@ -370,12 +361,8 @@ import {
       <section id="outliers" class="outlier-section" [attr.aria-busy]="outlierLoading()">
         <div class="outlier-header">
           <div>
-            <h2>🚀 {{ locale.t('social.nav.outliers') }}</h2>
-            <p>
-              {{ locale.language() === 'hi'
-                ? 'सब्सक्राइबर की तुलना में सबसे तेज़ वायरल होने वाले वीडियो और ग्रोथ वेलोसिटी वाले चैनलों का लाइव बेंचमार्क'
-                : 'Spot viral outliers by Views / Subscriber, daily velocity, breakout vs. channel median, and subscriber growth rate.' }}
-            </p>
+            <h2><span aria-hidden="true">🚀</span> {{ locale.t('social.nav.outliers') }}</h2>
+            <p>{{ locale.t('social.outlier.intro') }}</p>
           </div>
           <form class="outlier-controls" (ngSubmit)="benchmarkOutliers()">
             <input
@@ -383,14 +370,12 @@ import {
               [(ngModel)]="outlierHandlesInput"
               name="outlierHandlesInput"
               autocomplete="off"
-              [attr.aria-label]="locale.language() === 'hi' ? 'हैंडल कंपेयर करें' : 'Channel handles to benchmark'"
-              [placeholder]="locale.language() === 'hi' ? '@KESHAV-ANIM-FF, @handle2 (कंपेयर करें)' : 'Benchmark @handles (e.g. @KESHAV-ANIM-FF, @handle2)'"
+              [attr.aria-label]="locale.t('social.outlier.inputAria')"
+              [placeholder]="locale.t('social.outlier.inputPlaceholder')"
             />
             <button type="button" class="btn btn-chip" (click)="presetComedyOutliers()">@KESHAV-ANIM-FF</button>
             <button type="submit" class="btn btn-primary" [disabled]="outlierLoading()">
-              {{ outlierLoading()
-                ? (locale.language() === 'hi' ? 'विश्लेषण जारी...' : 'Analyzing...')
-                : (locale.language() === 'hi' ? 'आउटलायर जांचें' : 'Benchmark Outliers') }}
+              {{ locale.t(outlierLoading() ? 'social.outlier.analyzing' : 'social.outlier.benchmark') }}
             </button>
           </form>
         </div>
@@ -399,38 +384,38 @@ import {
           <div class="outlier-kpis">
             <div class="outlier-kpi">
               <span class="kpi-label">{{ locale.t('social.kpi.viewsPerSub') }}</span>
-              <strong class="kpi-val">{{ report.topOutlierVideo ? (report.topOutlierVideo.viewsPerSubscriber + 'x') : (report.medianViewsPerSubscriber + 'x') }}</strong>
-              <span class="kpi-sub">{{ report.topOutlierVideo?.title || (locale.language() === 'hi' ? 'टॉप वीडियो स्कोर' : 'Median across evaluated videos: ' + report.medianViewsPerSubscriber + 'x') }}</span>
+              <strong class="kpi-val">{{ locale.num(report.topOutlierVideo ? report.topOutlierVideo.viewsPerSubscriber : report.medianViewsPerSubscriber, 2) }}x</strong>
+              <span class="kpi-sub">{{ report.topOutlierVideo?.title || locale.t('social.outlier.median', { value: locale.num(report.medianViewsPerSubscriber, 2) }) }}</span>
             </div>
             <div class="outlier-kpi">
-              <span class="kpi-label">{{ locale.language() === 'hi' ? 'सबसे तेज़ बढ़ता चैनल' : 'Fastest Growth Channel' }}</span>
+              <span class="kpi-label">{{ locale.t('social.outlier.fastest') }}</span>
               <strong class="kpi-val">{{ report.fastestGrowingChannel?.channelHandle || report.fastestGrowingChannel?.channelName || '—' }}</strong>
               <span class="kpi-sub">
                 {{ report.fastestGrowingChannel
-                  ? ('+' + report.fastestGrowingChannel.growthRateMonthlyPercentage + '% / mo • Velocity ' + report.fastestGrowingChannel.growthVelocityScore)
-                  : (locale.language() === 'hi' ? 'चैनल जोड़ें या हैंडल सर्च करें' : 'Compare handles or sign in to benchmark') }}
+                  ? locale.t('social.outlier.fastestSub', { growth: locale.num(report.fastestGrowingChannel.growthRateMonthlyPercentage, 2), velocity: locale.num(report.fastestGrowingChannel.growthVelocityScore, 1) })
+                  : locale.t('social.outlier.compareHint') }}
               </span>
             </div>
             <div class="outlier-kpi">
-              <span class="kpi-label">{{ locale.language() === 'hi' ? 'मूल्यांकित चैनल / वीडियो' : 'Evaluated Channels / Videos' }}</span>
-              <strong class="kpi-val">{{ report.channelsEvaluated }} / {{ report.videosEvaluated }}</strong>
-              <span class="kpi-sub">{{ locale.language() === 'hi' ? 'मीडियन व्यू/सब: ' + report.medianViewsPerSubscriber + 'x' : 'Median Views/Sub: ' + report.medianViewsPerSubscriber + 'x' }}</span>
+              <span class="kpi-label">{{ locale.t('social.outlier.evaluated') }}</span>
+              <strong class="kpi-val">{{ locale.num(report.channelsEvaluated) }} / {{ locale.num(report.videosEvaluated) }}</strong>
+              <span class="kpi-sub">{{ locale.t('social.outlier.medianShort', { value: locale.num(report.medianViewsPerSubscriber, 2) }) }}</span>
             </div>
           </div>
 
           @if (report.channelLeaderboard.length > 0) {
-            <div class="outlier-table-wrap" role="region" aria-label="Channel growth velocity leaderboard" tabindex="0">
-              <h3>{{ locale.language() === 'hi' ? '📈 चैनल ग्रोथ वेलोसिटी लीडरबोर्ड' : '📈 Channel Growth Velocity Leaderboard' }}</h3>
+            <div class="outlier-table-wrap" role="region" [attr.aria-label]="locale.t('social.outlier.leaderboardAria')" tabindex="0">
+              <h3><span aria-hidden="true">📈</span> {{ locale.t('social.outlier.leaderboard') }}</h3>
               <table class="outlier-table">
                 <thead>
                   <tr>
-                    <th scope="col">{{ locale.language() === 'hi' ? 'चैनल' : 'Channel' }}</th>
-                    <th scope="col">{{ locale.language() === 'hi' ? 'सब्सक्राइबर' : 'Subscribers' }}</th>
-                    <th scope="col">{{ locale.language() === 'hi' ? 'मासिक ग्रोथ %' : 'Monthly Growth' }}</th>
+                    <th scope="col">{{ locale.t('social.outlier.colChannel') }}</th>
+                    <th scope="col">{{ locale.t('social.outlier.colSubscribers') }}</th>
+                    <th scope="col">{{ locale.t('social.outlier.colGrowth') }}</th>
                     <th scope="col">{{ locale.t('social.kpi.viewsPerSub') }}</th>
-                    <th scope="col">{{ locale.language() === 'hi' ? 'औसत व्यू/दिन' : 'Avg Views / Day' }}</th>
-                    <th scope="col">{{ locale.language() === 'hi' ? 'आउटलायर वीडियो' : 'Outliers' }}</th>
-                    <th scope="col">{{ locale.language() === 'hi' ? 'वेलोसिटी स्कोर' : 'Velocity Score' }}</th>
+                    <th scope="col">{{ locale.t('social.outlier.colAvgViews') }}</th>
+                    <th scope="col">{{ locale.t('social.outlier.colOutliers') }}</th>
+                    <th scope="col">{{ locale.t('social.outlier.colVelocity') }}</th>
                   </tr>
                 </thead>
                 <tbody>
@@ -440,12 +425,12 @@ import {
                         <strong>{{ ch.channelName }}</strong>
                         <span class="sub-handle">{{ ch.channelHandle }}</span>
                       </td>
-                      <td>{{ ch.followersOrSubscribers | number }}</td>
-                      <td><span class="growth-pill">+{{ ch.growthRateMonthlyPercentage }}%</span></td>
-                      <td><strong>{{ ch.avgVideoOutlierScore }}x</strong></td>
-                      <td>{{ ch.avgViewsPerDay | number:'1.0-1' }}</td>
-                      <td>{{ ch.outlierVideoCount }}</td>
-                      <td><span class="vel-badge">{{ ch.growthVelocityScore }}</span></td>
+                      <td>{{ locale.num(ch.followersOrSubscribers) }}</td>
+                      <td><span class="growth-pill">+{{ locale.num(ch.growthRateMonthlyPercentage, 2) }}%</span></td>
+                      <td><strong>{{ locale.num(ch.avgVideoOutlierScore, 2) }}x</strong></td>
+                      <td>{{ locale.num(ch.avgViewsPerDay, 1) }}</td>
+                      <td>{{ locale.num(ch.outlierVideoCount) }}</td>
+                      <td><span class="vel-badge">{{ locale.num(ch.growthVelocityScore, 1) }}</span></td>
                     </tr>
                   }
                 </tbody>
@@ -455,23 +440,23 @@ import {
 
           @if (report.topOutlierVideos.length > 0) {
             <div class="outlier-videos-wrap">
-              <h3>{{ locale.language() === 'hi' ? '🔥 टॉप आउटलायर वीडियो (व्यूज़ / सब्सक्राइबर अनुसार)' : '🔥 Top Breakout Outlier Videos' }}</h3>
+              <h3><span aria-hidden="true">🔥</span> {{ locale.t('social.outlier.topVideos') }}</h3>
               <div class="outlier-grid">
                 @for (ov of report.topOutlierVideos.slice(0, 8); track ov.videoId + ov.title) {
                   <a class="outlier-card" [href]="ov.url || '#outliers'" [target]="ov.url ? '_blank' : '_self'" rel="noopener noreferrer">
                     <div class="outlier-card-top">
                       <span class="tier-pill" [class.viral]="ov.outlierTier === 'Viral Outlier'" [class.strong]="ov.outlierTier === 'Strong Breakout'">
-                        {{ ov.outlierTier }}
+                        {{ tierLabel(ov.outlierTier) }}
                       </span>
-                      <span class="format-tag">{{ ov.isShort ? 'Short' : 'Video' }}</span>
+                      <span class="format-tag">{{ locale.t(ov.isShort ? 'social.outlier.short' : 'social.outlier.video') }}</span>
                     </div>
                     <h4>{{ ov.title }}</h4>
                     <div class="outlier-ch">{{ ov.channelHandle || ov.channelName }}</div>
                     <div class="outlier-metrics">
-                      <span><strong>{{ ov.viewsPerSubscriber }}x</strong> {{ locale.language() === 'hi' ? 'व्यू/सब' : 'Views/Sub' }}</span>
-                      <span><strong>{{ ov.breakoutMultiplier }}x</strong> {{ locale.language() === 'hi' ? 'ब्रेकआउट' : 'Breakout' }}</span>
-                      <span><strong>{{ ov.viewsPerDay | number:'1.0-0' }}</strong>/day</span>
-                      <span>{{ ov.views | number }} {{ locale.language() === 'hi' ? 'व्यूज़' : 'views' }}</span>
+                      <span><strong>{{ locale.num(ov.viewsPerSubscriber, 2) }}x</strong> {{ locale.t('social.outlier.viewsPerSub') }}</span>
+                      <span><strong>{{ locale.num(ov.breakoutMultiplier, 2) }}x</strong> {{ locale.t('social.outlier.breakout') }}</span>
+                      <span><strong>{{ locale.num(ov.viewsPerDay, 0) }}</strong>{{ locale.t('social.outlier.perDay') }}</span>
+                      <span>{{ locale.num(ov.views) }} {{ locale.t('social.outlier.views') }}</span>
                     </div>
                   </a>
                 }
@@ -479,9 +464,7 @@ import {
             </div>
           } @else {
             <p class="outlier-empty">
-              {{ locale.language() === 'hi'
-                ? 'किसी भी @handle का आउटलायर स्कोर देखने के लिए ऊपर हैंडल दर्ज करें या लॉग इन करें।'
-                : 'Enter one or more @handles above (or analyze a channel) to benchmark live Views / Subscriber outliers.' }}
+              {{ locale.t('social.outlier.empty') }}
             </p>
           }
         }
@@ -934,7 +917,8 @@ export class DashboardComponent implements OnInit {
   readonly selectedPlatform = signal<string>('ALL');
   readonly promoSites = computed(() => this.ecosystem.promoSiblingSites().slice(0, 6));
 
-  readonly statusToast = signal('');
+  /** Toast as a translation key (or an API message shown as-is) plus params, so it follows language switches. */
+  readonly statusToast = signal<{ key: string; params?: TranslationParams } | null>(null);
   readonly lookupResult = this.analytics.activeLookup;
 
   readonly oauthConfigured = signal(false);
@@ -965,17 +949,15 @@ export class DashboardComponent implements OnInit {
 
   readonly totalViewsLabel = computed(() => {
     const sum = this.totalViewsNumeric();
-    if (sum >= 1_000_000) return `${(sum / 1_000_000).toFixed(2)}M`;
-    if (sum >= 1_000) return `${(sum / 1_000).toFixed(1)}K`;
-    return this.loading() ? '…' : `${sum}`;
+    if (sum >= 1_000) return this.locale.compact(sum);
+    return this.loading() ? '…' : this.locale.num(sum);
   });
 
   readonly totalFollowersLabel = computed(() => {
     const userSum = this.platformSummaries().reduce((acc, s) => acc + s.totalAudience, 0);
     const sum = this.channels().length > 0 ? userSum : (this.lookupResult()?.channel.followersOrSubscribers ?? 0);
-    if (sum >= 1_000_000) return `${(sum / 1_000_000).toFixed(2)}M`;
-    if (sum >= 1_000) return `${(sum / 1_000).toFixed(1)}K`;
-    return this.loading() ? '…' : `${sum}`;
+    if (sum >= 1_000) return this.locale.compact(sum);
+    return this.loading() ? '…' : this.locale.num(sum);
   });
 
   readonly activeVideoCount = computed(() => {
@@ -1051,7 +1033,7 @@ export class DashboardComponent implements OnInit {
   }
 
   onChannelSaved(saved: ChannelMetrics): void {
-    this.statusToast.set(`Saved ${saved.channelName} (${saved.channelHandle}) to your private workspace.`);
+    this.statusToast.set({ key: 'social.dash.toastSaved', params: { name: saved.channelName, handle: saved.channelHandle } });
     this.loadWorkspaceData();
   }
 
@@ -1067,7 +1049,7 @@ export class DashboardComponent implements OnInit {
       },
       error: (err) => {
         this.oauthConnecting.set(false);
-        this.statusToast.set(err?.error?.message || 'YouTube OAuth is not available yet.');
+        this.statusToast.set({ key: err?.error?.message || 'social.dash.toastOAuthUnavailable' });
       }
     });
   }
@@ -1075,18 +1057,18 @@ export class DashboardComponent implements OnInit {
   syncOAuthConnection(channelId: string): void {
     this.analytics.syncYouTubeConnection(channelId).subscribe({
       next: (ch) => {
-        this.statusToast.set(`Synced live metrics for ${ch.channelName}.`);
+        this.statusToast.set({ key: 'social.dash.toastSynced', params: { name: ch.channelName } });
         this.loadWorkspaceData();
         this.loadYouTubeStatus();
       },
-      error: () => this.statusToast.set('Failed to refresh YouTube OAuth connection.')
+      error: () => this.statusToast.set({ key: 'social.dash.toastSyncFailed' })
     });
   }
 
   disconnectOAuth(channelId: string): void {
     this.analytics.disconnectYouTubeConnection(channelId).subscribe({
       next: () => {
-        this.statusToast.set('Disconnected YouTube OAuth connection.');
+        this.statusToast.set({ key: 'social.dash.toastDisconnected' });
         this.loadYouTubeStatus();
       }
     });
@@ -1095,7 +1077,7 @@ export class DashboardComponent implements OnInit {
   refreshUserChannel(id: string): void {
     this.analytics.refreshMyChannel(id).subscribe({
       next: (ch) => {
-        this.statusToast.set(`Refreshed ${ch.channelName}.`);
+        this.statusToast.set({ key: 'social.dash.toastRefreshed', params: { name: ch.channelName } });
         this.loadWorkspaceData();
       }
     });
@@ -1104,7 +1086,7 @@ export class DashboardComponent implements OnInit {
   removeUserChannel(id: string): void {
     this.analytics.deleteMyChannel(id).subscribe({
       next: () => {
-        this.statusToast.set('Removed channel from your private workspace.');
+        this.statusToast.set({ key: 'social.dash.toastRemoved' });
         this.loadWorkspaceData();
       }
     });
@@ -1118,6 +1100,15 @@ export class DashboardComponent implements OnInit {
 
   dismissDenied(): void {
     this.adminDenied.set(false);
+  }
+
+  /** Localized label for the server's outlier tier codes (unknown tiers are shown as sent). */
+  tierLabel(tier: string): string {
+    switch (tier) {
+      case 'Viral Outlier': return this.locale.t('social.outlier.tier.viral');
+      case 'Strong Breakout': return this.locale.t('social.outlier.tier.strong');
+      default: return this.locale.t('social.outlier.tier.' + (tier || '').toLowerCase().replace(/[^a-z]+/g, ''), tier);
+    }
   }
 
   getPlatformIcon(platform: string): string {

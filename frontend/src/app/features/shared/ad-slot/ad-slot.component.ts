@@ -2,6 +2,7 @@ import { CommonModule } from '@angular/common';
 import { Component, ElementRef, ViewChild, computed, effect, inject, input } from '@angular/core';
 import { AdSenseService } from '../../../core/services/adsense.service';
 import { AnalyticsService } from '../../../core/services/analytics.service';
+import { LocaleService } from '../../../core/services/locale.service';
 
 @Component({
   selector: 'app-ad-slot',
@@ -23,14 +24,14 @@ import { AnalyticsService } from '../../../core/services/analytics.service';
     } @else if (sponsorReady()) {
       <aside class="sponsor-banner" [class]="'sponsor-banner ad-' + placement()">
         <div class="sponsor-copy">
-          <span class="sponsor-badge">{{ ads()?.sponsorBadge || 'Featured' }}</span>
+          <span class="sponsor-badge">{{ ads()?.sponsorBadge || locale.t('social.ads.featured') }}</span>
           <strong class="sponsor-title">{{ ads()?.sponsorTitle }}</strong>
           @if (ads()?.sponsorDescription) {
             <span class="sponsor-desc">{{ ads()?.sponsorDescription }}</span>
           }
         </div>
         <a [href]="sponsorHref()!" target="_blank" rel="noopener sponsored" class="sponsor-cta">
-          {{ ads()?.sponsorCtaText || 'Learn More' }} ->
+          {{ ads()?.sponsorCtaText || locale.t('social.ads.learnMore') }} <span aria-hidden="true">→</span>
         </a>
       </aside>
     }
@@ -119,6 +120,7 @@ import { AnalyticsService } from '../../../core/services/analytics.service';
 export class AdSlotComponent {
   private readonly analytics = inject(AnalyticsService);
   private readonly adSense = inject(AdSenseService);
+  readonly locale = inject(LocaleService);
 
   readonly placement = input<'header' | 'infeed' | 'sidebar' | 'footer'>('infeed');
 
@@ -137,7 +139,7 @@ export class AdSlotComponent {
 
   readonly adReady = computed(() => !!this.ads()?.adsEnabled && !!this.clientId() && !!this.slotId());
 
-  readonly adLabel = computed(() => this.ads()?.adLabel?.trim() || 'Advertisement');
+  readonly adLabel = computed(() => this.ads()?.adLabel?.trim() || this.locale.t('social.ads.advertisement'));
 
   readonly sponsorHref = computed(() => this.adSense.safeSponsorUrl(this.ads()?.sponsorUrl));
 

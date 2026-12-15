@@ -6,6 +6,7 @@ import { AdSlotComponent } from './features/shared/ad-slot/ad-slot.component';
 import { GlobalLoaderComponent } from './features/shared/loading/global-loader.component';
 import { AnalyticsService } from './core/services/analytics.service';
 import { AuthService } from './core/services/auth.service';
+import { LocaleService } from './core/services/locale.service';
 import { EcosystemConfigService } from './core/services/ecosystem-config.service';
 
 @Component({
@@ -13,7 +14,7 @@ import { EcosystemConfigService } from './core/services/ecosystem-config.service
   standalone: true,
   imports: [RouterOutlet, EcosystemBarComponent, HeaderComponent, AdSlotComponent, GlobalLoaderComponent],
   template: `
-    <a class="skip-link" href="#main-content" (click)="skipToMain($event)">Skip to main content</a>
+    <a class="skip-link" href="#main-content" (click)="skipToMain($event)">{{ locale.t('social.app.skipToMain') }}</a>
     <app-global-loader />
     <app-ecosystem-bar />
     <app-header />
@@ -27,11 +28,11 @@ import { EcosystemConfigService } from './core/services/ecosystem-config.service
       <div class="footer-container">
         <div class="footer-col">
           <strong>{{ siteBrand() }}</strong>
-          <p>Live channel intelligence, creator earnings estimates & traffic conversion analytics.</p>
+          <p>{{ locale.t('social.app.footerTagline') }}</p>
         </div>
-        <nav class="footer-links" aria-label="Ecosystem websites">
+        <nav class="footer-links" [attr.aria-label]="locale.t('social.app.ecosystemSites')">
           @for (site of footerSites(); track site.key) {
-            <a [href]="site.url" target="_blank" rel="noopener noreferrer"><span aria-hidden="true">{{ site.icon || '🌐' }}</span> {{ site.name }}<span class="sr-only"> (opens in a new tab)</span></a>
+            <a [href]="site.url" target="_blank" rel="noopener noreferrer"><span aria-hidden="true">{{ site.icon || '🌐' }}</span> {{ site.name }}<span class="sr-only"> {{ locale.t('social.common.opensNewTab') }}</span></a>
           }
         </nav>
       </div>
@@ -126,6 +127,7 @@ export class AppComponent implements OnInit {
   private auth = inject(AuthService);
   private analytics = inject(AnalyticsService);
   private ecosystem = inject(EcosystemConfigService);
+  readonly locale = inject(LocaleService);
 
   readonly footerSites = this.ecosystem.footerSites;
   readonly copyrightNotice = this.ecosystem.copyrightNotice;

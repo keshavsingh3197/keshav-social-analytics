@@ -7,6 +7,7 @@ import { AnalyticsService } from '../../core/services/analytics.service';
 import { EcosystemConfigService } from '../../core/services/ecosystem-config.service';
 import {
   LocaleService,
+  TranslationParams,
   SiteLocalizationAdminState,
   SiteLocalizationConfigDto
 } from '../../core/services/locale.service';
@@ -34,60 +35,60 @@ type AdminTab = 'channels' | 'funnels' | 'growth' | 'earnings' | 'site';
     <div class="admin-page">
       @if (!auth.isAdmin()) {
         <div class="denied-card" role="alert">
-          <h1>🛡️ Admin Access Required</h1>
-          <p>Only users holding the <strong>Admin</strong> role can access Social Analytics management.</p>
-          <button (click)="auth.loginRedirect()" class="btn-primary">Sign in with SSO</button>
+          <h1><span aria-hidden="true">🛡️</span> {{ locale.t('social.admin.deniedTitle') }}</h1>
+          <p>{{ locale.t('social.admin.deniedBody') }}</p>
+          <button (click)="auth.loginRedirect()" class="btn-primary">{{ locale.t('social.header.signIn') }}</button>
         </div>
       } @else {
         <!-- Top Admin Banner -->
         <section class="admin-hero">
           <div>
-            <span class="admin-chip">🛡️ Admin-Only Control Plane</span>
-            <h1>SocialPulse Dynamic Content & Analytics Admin</h1>
+            <span class="admin-chip"><span aria-hidden="true">🛡️</span> {{ locale.t('social.admin.chip') }}</span>
+            <h1>{{ locale.t('social.admin.title') }}</h1>
             <p>
-              Manage channels, affiliate funnel targets, growth rules, RPM presets &amp; site copy.
+              {{ locale.t('social.admin.intro') }}
               @if (status(); as st) {
-                Storage: <strong>{{ st.storageMode }}</strong> • Signed in as <strong>{{ st.adminUser }}</strong>
+                {{ locale.t('social.admin.storage') }} <strong>{{ st.storageMode }}</strong> • {{ locale.t('social.admin.signedInAs') }} <strong>{{ st.adminUser }}</strong>
               }
             </p>
           </div>
           <div class="hero-actions">
             <a [href]="ecosystem.adminPortalUrl() + '/website'" target="_blank" rel="noopener" class="btn-outline">
-              🌐 Global Website Registry
+              <span aria-hidden="true">🌐</span> {{ locale.t('social.admin.websiteRegistry') }}
             </a>
             <a [href]="ecosystem.adminPortalUrl() + '/settings'" target="_blank" rel="noopener" class="btn-outline">
-              ⚙️ Central App Config
+              <span aria-hidden="true">⚙️</span> {{ locale.t('social.admin.centralConfig') }}
             </a>
           </div>
         </section>
 
         @if (feedback(); as fb) {
           <div class="feedback-bar" [class.error]="fb.isError" [attr.role]="fb.isError ? 'alert' : 'status'">
-            <span>{{ fb.message }}</span>
-            <button type="button" (click)="feedback.set(null)" aria-label="Dismiss message">✕</button>
+            <span>{{ locale.t(fb.key, fb.params) }}{{ fb.code ? locale.t('social.admin.httpCode', { code: fb.code }) : '' }}</span>
+            <button type="button" (click)="feedback.set(null)" [attr.aria-label]="locale.t('social.common.dismissMessage')">✕</button>
           </div>
         }
 
         @if (loadingData()) {
-          <app-loading-state variant="rows" [count]="3" label="Loading Admin Console metrics & funnels…" />
+          <app-loading-state variant="rows" [count]="3" label="social.admin.loading" />
         }
 
         <!-- Tab Switcher -->
-        <nav class="tab-bar" aria-label="Admin sections">
+        <nav class="tab-bar" [attr.aria-label]="locale.t('social.admin.sectionsAria')">
           <button type="button" [class.active]="activeTab() === 'channels'" [attr.aria-pressed]="activeTab() === 'channels'" (click)="activeTab.set('channels')">
-            📺 Channels ({{ channels().length }})
+            <span aria-hidden="true">📺</span> {{ locale.t('social.admin.tabChannels', { count: locale.num(channels().length) }) }}
           </button>
           <button type="button" [class.active]="activeTab() === 'funnels'" [attr.aria-pressed]="activeTab() === 'funnels'" (click)="activeTab.set('funnels')">
-            🎯 Funnels ({{ funnels().length }})
+            <span aria-hidden="true">🎯</span> {{ locale.t('social.admin.tabFunnels', { count: locale.num(funnels().length) }) }}
           </button>
           <button type="button" [class.active]="activeTab() === 'growth'" [attr.aria-pressed]="activeTab() === 'growth'" (click)="activeTab.set('growth')">
-            🚀 Growth Advisor ({{ suggestions().length }})
+            <span aria-hidden="true">🚀</span> {{ locale.t('social.admin.tabGrowth', { count: locale.num(suggestions().length) }) }}
           </button>
           <button type="button" [class.active]="activeTab() === 'earnings'" [attr.aria-pressed]="activeTab() === 'earnings'" (click)="activeTab.set('earnings')">
-            💰 Earnings Benchmarks
+            <span aria-hidden="true">💰</span> {{ locale.t('social.admin.tabEarnings') }}
           </button>
           <button type="button" [class.active]="activeTab() === 'site'" [attr.aria-pressed]="activeTab() === 'site'" (click)="openSiteTab()">
-            ⚙️ Site &amp; Global Ecosystem
+            <span aria-hidden="true">⚙️</span> {{ locale.t('social.admin.tabSite') }}
           </button>
         </nav>
 
@@ -96,38 +97,36 @@ type AdminTab = 'channels' | 'funnels' | 'growth' | 'earnings' | 'site';
           <section class="panel sync-panel">
             <div class="row-between">
               <div>
-                <h2>⚡ Central Ecosystem &amp; Live YouTube Sync</h2>
-                <p class="muted">
-                  Import analytics channels &amp; websites from Central Admin and fetch live YouTube RSS/API video counts &amp; views.
-                </p>
+                <h2><span aria-hidden="true">⚡</span> {{ locale.t('social.admin.syncTitle') }}</h2>
+                <p class="muted">{{ locale.t('social.admin.syncBody') }}</p>
               </div>
               <div class="btn-row">
                 <button (click)="runSyncEcosystem(true)" [disabled]="syncing()" class="btn-primary">
-                  @if (syncing()) { <span class="btn-spin" aria-hidden="true"></span>Syncing… } @else { 🔄 Sync Central Channels &amp; YouTube Feeds }
+                  @if (syncing()) { <span class="btn-spin" aria-hidden="true"></span>{{ locale.t('social.admin.syncing') }} } @else { <span aria-hidden="true">🔄</span> {{ locale.t('social.admin.syncAll') }} }
                 </button>
                 <button (click)="runRefreshYouTube()" [disabled]="syncing()" class="btn-secondary">
-                  📺 Refresh All YouTube Live
+                  <span aria-hidden="true">📺</span> {{ locale.t('social.admin.refreshYouTube') }}
                 </button>
                 <button (click)="runPurgeLegacy()" [disabled]="syncing()" class="btn-sm danger">
-                  🧹 Purge Legacy Demo Rows
+                  <span aria-hidden="true">🧹</span> {{ locale.t('social.admin.purgeLegacy') }}
                 </button>
               </div>
             </div>
           </section>
 
           <section class="panel">
-            <h2>{{ channelForm.id ? 'Edit Channel' : 'Add Social Channel / Page' }}</h2>
+            <h2>{{ locale.t(channelForm.id ? 'social.admin.editChannel' : 'social.admin.addChannel') }}</h2>
             <div class="form-grid">
               <div class="field">
-                <label for="sa-channelForm-channelName">Channel Name</label>
-                <input id="sa-channelForm-channelName" [(ngModel)]="channelForm.channelName" placeholder="Channel display name" />
+                <label for="sa-channelForm-channelName">{{ locale.t('social.admin.channelName') }}</label>
+                <input id="sa-channelForm-channelName" [(ngModel)]="channelForm.channelName" [placeholder]="locale.t('social.admin.channelNamePlaceholder')" />
               </div>
               <div class="field">
-                <label for="sa-channelForm-channelHandle">Handle / Slug</label>
+                <label for="sa-channelForm-channelHandle">{{ locale.t('social.admin.handle') }}</label>
                 <input id="sa-channelForm-channelHandle" [(ngModel)]="channelForm.channelHandle" placeholder="@handle" />
               </div>
               <div class="field">
-                <label for="sa-channelForm-platform">Platform</label>
+                <label for="sa-channelForm-platform">{{ locale.t('social.admin.platform') }}</label>
                 <select id="sa-channelForm-platform" [(ngModel)]="channelForm.platform">
                   <option value="YouTube">YouTube</option>
                   <option value="Instagram">Instagram</option>
@@ -138,86 +137,86 @@ type AdminTab = 'channels' | 'funnels' | 'growth' | 'earnings' | 'site';
                 </select>
               </div>
               <div class="field">
-                <label for="sa-channelForm-niche">Niche</label>
-                <input id="sa-channelForm-niche" [(ngModel)]="channelForm.niche" placeholder="AI, Animation & Dev" />
+                <label for="sa-channelForm-niche">{{ locale.t('social.admin.niche') }}</label>
+                <input id="sa-channelForm-niche" [(ngModel)]="channelForm.niche" [placeholder]="locale.t('social.admin.nichePlaceholder')" />
               </div>
               <div class="field">
-                <label for="sa-channelForm-followersOrSubscribers">Subscribers / Followers</label>
+                <label for="sa-channelForm-followersOrSubscribers">{{ locale.t('social.admin.subscribers') }}</label>
                 <input type="number" id="sa-channelForm-followersOrSubscribers" [(ngModel)]="channelForm.followersOrSubscribers" />
               </div>
               <div class="field">
-                <label for="sa-channelForm-totalViewsLast30Days">30-Day Views</label>
+                <label for="sa-channelForm-totalViewsLast30Days">{{ locale.t('social.admin.views30') }}</label>
                 <input type="number" id="sa-channelForm-totalViewsLast30Days" [(ngModel)]="channelForm.totalViewsLast30Days" />
               </div>
               <div class="field">
-                <label for="sa-channelForm-engagementRatePercentage">Engagement (%)</label>
+                <label for="sa-channelForm-engagementRatePercentage">{{ locale.t('social.admin.engagement') }}</label>
                 <input type="number" step="0.1" id="sa-channelForm-engagementRatePercentage" [(ngModel)]="channelForm.engagementRatePercentage" />
               </div>
               <div class="field">
-                <label for="sa-channelForm-averageViewDurationMinutes">Avg Watch Duration (mins)</label>
+                <label for="sa-channelForm-averageViewDurationMinutes">{{ locale.t('social.admin.watchDuration') }}</label>
                 <input type="number" step="0.1" id="sa-channelForm-averageViewDurationMinutes" [(ngModel)]="channelForm.averageViewDurationMinutes" />
               </div>
               <div class="field">
-                <label for="sa-channelForm-videosOrPostsCount">Posts / Videos</label>
+                <label for="sa-channelForm-videosOrPostsCount">{{ locale.t('social.admin.posts') }}</label>
                 <input type="number" id="sa-channelForm-videosOrPostsCount" [(ngModel)]="channelForm.videosOrPostsCount" />
               </div>
               <div class="field">
-                <label for="sa-channelForm-growthRateMonthlyPercentage">Monthly Growth (%)</label>
+                <label for="sa-channelForm-growthRateMonthlyPercentage">{{ locale.t('social.admin.monthlyGrowth') }}</label>
                 <input type="number" step="0.1" id="sa-channelForm-growthRateMonthlyPercentage" [(ngModel)]="channelForm.growthRateMonthlyPercentage" />
               </div>
               <div class="field">
-                <label for="sa-channelForm-rpmUsd">RPM (USD)</label>
+                <label for="sa-channelForm-rpmUsd">{{ locale.t('social.admin.rpm') }}</label>
                 <input type="number" step="0.01" id="sa-channelForm-rpmUsd" [(ngModel)]="channelForm.rpmUsd" />
               </div>
               <div class="field">
-                <label for="sa-channelForm-estimatedMonthlyRevenue">Est. Monthly Revenue (USD)</label>
+                <label for="sa-channelForm-estimatedMonthlyRevenue">{{ locale.t('social.admin.monthlyRevenue') }}</label>
                 <input type="number" step="0.01" id="sa-channelForm-estimatedMonthlyRevenue" [(ngModel)]="channelForm.estimatedMonthlyRevenue" />
               </div>
               <div class="field field-wide">
-                <label for="sa-channelForm-channelUrl">Channel URL</label>
+                <label for="sa-channelForm-channelUrl">{{ locale.t('social.admin.channelUrl') }}</label>
                 <input id="sa-channelForm-channelUrl" [(ngModel)]="channelForm.channelUrl" placeholder="https://www.youtube.com/@handle" />
               </div>
               <div class="field checkbox-field">
                 <label>
-                  <input type="checkbox" [(ngModel)]="channelForm.isActive" /> Active on Public Dashboard
+                  <input type="checkbox" [(ngModel)]="channelForm.isActive" /> {{ locale.t('social.admin.activeOnDashboard') }}
                 </label>
               </div>
             </div>
             <div class="btn-row">
-              <button (click)="saveChannel()" class="btn-primary">💾 Save Channel</button>
-              <button (click)="resetChannelForm()" class="btn-secondary">Reset Form</button>
+              <button (click)="saveChannel()" class="btn-primary"><span aria-hidden="true">💾</span> {{ locale.t('social.admin.saveChannel') }}</button>
+              <button (click)="resetChannelForm()" class="btn-secondary">{{ locale.t('social.admin.resetForm') }}</button>
             </div>
 
-            <div class="table-wrap" role="region" aria-label="Channels table" tabindex="0">
+            <div class="table-wrap" role="region" [attr.aria-label]="locale.t('social.admin.channelsTableAria')" tabindex="0">
               <table class="admin-table">
                 <thead>
                   <tr>
-                    <th scope="col">Channel</th>
-                    <th scope="col">Platform / Source</th>
-                    <th scope="col">Views (30d)</th>
-                    <th scope="col">Followers</th>
-                    <th scope="col">Live Videos</th>
-                    <th scope="col">Est. Rev</th>
-                    <th scope="col">Status</th>
-                    <th scope="col">Actions</th>
+                    <th scope="col">{{ locale.t('social.admin.colChannel') }}</th>
+                    <th scope="col">{{ locale.t('social.admin.colPlatformSource') }}</th>
+                    <th scope="col">{{ locale.t('social.admin.colViews30') }}</th>
+                    <th scope="col">{{ locale.t('social.admin.colFollowers') }}</th>
+                    <th scope="col">{{ locale.t('social.admin.colLiveVideos') }}</th>
+                    <th scope="col">{{ locale.t('social.admin.colRevenue') }}</th>
+                    <th scope="col">{{ locale.t('social.admin.colStatus') }}</th>
+                    <th scope="col">{{ locale.t('social.admin.colActions') }}</th>
                   </tr>
                 </thead>
                 <tbody>
                   @for (ch of channels(); track ch.id) {
                     <tr>
                       <td><strong>{{ ch.channelName }}</strong><br><small>{{ ch.channelHandle }}</small></td>
-                      <td>{{ ch.platform }}<br><small>{{ ch.dataSource || 'Admin' }}</small></td>
-                      <td>{{ ch.totalViewsLast30Days | number }}</td>
-                      <td>{{ ch.followersOrSubscribers | number }}</td>
-                      <td>{{ ch.recentVideos?.length || ch.videosOrPostsCount }}</td>
-                      <td>\${{ ch.estimatedMonthlyRevenue || 0 | number }}</td>
-                      <td><span class="pill" [class.inactive]="ch.isActive === false">{{ ch.isActive === false ? 'Hidden' : 'Active' }}</span></td>
+                      <td>{{ ch.platform }}<br><small>{{ ch.dataSource || locale.t('social.admin.sourceAdmin') }}</small></td>
+                      <td>{{ locale.num(ch.totalViewsLast30Days) }}</td>
+                      <td>{{ locale.num(ch.followersOrSubscribers) }}</td>
+                      <td>{{ locale.num(ch.recentVideos?.length || ch.videosOrPostsCount) }}</td>
+                      <td>{{ locale.usd(ch.estimatedMonthlyRevenue || 0, 2) }}</td>
+                      <td><span class="pill" [class.inactive]="ch.isActive === false">{{ locale.t(ch.isActive === false ? 'social.admin.hidden' : 'social.admin.active') }}</span></td>
                       <td class="act-cell">
                         @if (ch.platform === 'YouTube') {
-                          <button (click)="syncSingleChannel(ch.id)" class="btn-sm">⚡ Sync</button>
+                          <button (click)="syncSingleChannel(ch.id)" class="btn-sm"><span aria-hidden="true">⚡</span> {{ locale.t('social.admin.sync') }}</button>
                         }
-                        <button (click)="editChannel(ch)" class="btn-sm">Edit</button>
-                        <button (click)="removeChannel(ch.id)" class="btn-sm danger">Delete</button>
+                        <button (click)="editChannel(ch)" class="btn-sm">{{ locale.t('social.admin.edit') }}</button>
+                        <button (click)="removeChannel(ch.id)" class="btn-sm danger">{{ locale.t('social.admin.delete') }}</button>
                       </td>
                     </tr>
                   }
@@ -230,51 +229,51 @@ type AdminTab = 'channels' | 'funnels' | 'growth' | 'earnings' | 'site';
         <!-- TAB 2: TRAFFIC FUNNELS CRUD -->
         @if (activeTab() === 'funnels') {
           <section class="panel">
-            <h2>{{ funnelForm.id ? 'Edit Funnel Campaign' : 'Create Traffic Funnel' }}</h2>
+            <h2>{{ locale.t(funnelForm.id ? 'social.admin.editFunnel' : 'social.admin.createFunnel') }}</h2>
             <div class="form-grid">
               <div class="field">
-                <label for="sa-funnelForm-title">Campaign Title</label>
-                <input id="sa-funnelForm-title" [(ngModel)]="funnelForm.title" placeholder="AnimStudio AI Promotion" />
+                <label for="sa-funnelForm-title">{{ locale.t('social.admin.campaignTitle') }}</label>
+                <input id="sa-funnelForm-title" [(ngModel)]="funnelForm.title" [placeholder]="locale.t('social.admin.campaignTitlePlaceholder')" />
               </div>
               <div class="field">
-                <label for="sa-funnelForm-sourcePlatform">Source Platform</label>
-                <input id="sa-funnelForm-sourcePlatform" [(ngModel)]="funnelForm.sourcePlatform" placeholder="YouTube Description" />
+                <label for="sa-funnelForm-sourcePlatform">{{ locale.t('social.admin.sourcePlatform') }}</label>
+                <input id="sa-funnelForm-sourcePlatform" [(ngModel)]="funnelForm.sourcePlatform" [placeholder]="locale.t('social.admin.sourcePlaceholder')" />
               </div>
               <div class="field">
-                <label for="sa-funnelForm-destinationUrl">Destination URL</label>
+                <label for="sa-funnelForm-destinationUrl">{{ locale.t('social.admin.destinationUrl') }}</label>
                 <input id="sa-funnelForm-destinationUrl" [(ngModel)]="funnelForm.destinationUrl" placeholder="https://..." />
               </div>
               <div class="field">
-                <label for="sa-funnelForm-trackingSlug">Tracking Slug</label>
+                <label for="sa-funnelForm-trackingSlug">{{ locale.t('social.admin.trackingSlug') }}</label>
                 <input id="sa-funnelForm-trackingSlug" [(ngModel)]="funnelForm.trackingSlug" placeholder="campaign-slug" />
               </div>
               <div class="field">
-                <label for="sa-funnelForm-totalClicks">Total Clicks</label>
+                <label for="sa-funnelForm-totalClicks">{{ locale.t('social.admin.totalClicks') }}</label>
                 <input type="number" id="sa-funnelForm-totalClicks" [(ngModel)]="funnelForm.totalClicks" />
               </div>
               <div class="field">
-                <label for="sa-funnelForm-conversions">Conversions</label>
+                <label for="sa-funnelForm-conversions">{{ locale.t('social.admin.conversions') }}</label>
                 <input type="number" id="sa-funnelForm-conversions" [(ngModel)]="funnelForm.conversions" />
               </div>
               <div class="field checkbox-field">
-                <label><input type="checkbox" [(ngModel)]="funnelForm.isActive" /> Active Campaign</label>
+                <label><input type="checkbox" [(ngModel)]="funnelForm.isActive" /> {{ locale.t('social.admin.activeCampaign') }}</label>
               </div>
             </div>
             <div class="btn-row">
-              <button (click)="saveFunnel()" class="btn-primary">💾 Save Funnel</button>
-              <button (click)="resetFunnelForm()" class="btn-secondary">Reset Form</button>
+              <button (click)="saveFunnel()" class="btn-primary"><span aria-hidden="true">💾</span> {{ locale.t('social.admin.saveFunnel') }}</button>
+              <button (click)="resetFunnelForm()" class="btn-secondary">{{ locale.t('social.admin.resetForm') }}</button>
             </div>
 
-            <div class="table-wrap" role="region" aria-label="Funnels table" tabindex="0">
+            <div class="table-wrap" role="region" [attr.aria-label]="locale.t('social.admin.funnelsTableAria')" tabindex="0">
               <table class="admin-table">
                 <thead>
                   <tr>
-                    <th scope="col">Title</th>
-                    <th scope="col">Slug</th>
-                    <th scope="col">Target</th>
-                    <th scope="col">Clicks / Conv</th>
-                    <th scope="col">Status</th>
-                    <th scope="col">Actions</th>
+                    <th scope="col">{{ locale.t('social.admin.colTitle') }}</th>
+                    <th scope="col">{{ locale.t('social.admin.colSlug') }}</th>
+                    <th scope="col">{{ locale.t('social.admin.colTarget') }}</th>
+                    <th scope="col">{{ locale.t('social.admin.colClicksConv') }}</th>
+                    <th scope="col">{{ locale.t('social.admin.colStatus') }}</th>
+                    <th scope="col">{{ locale.t('social.admin.colActions') }}</th>
                   </tr>
                 </thead>
                 <tbody>
@@ -283,12 +282,12 @@ type AdminTab = 'channels' | 'funnels' | 'growth' | 'earnings' | 'site';
                       <td><strong>{{ f.title }}</strong><br><small>{{ f.sourcePlatform }}</small></td>
                       <td><code>/t/{{ f.trackingSlug }}</code></td>
                       <td><small>{{ f.destinationUrl }}</small></td>
-                      <td>{{ f.totalClicks | number }} / {{ f.conversions | number }} ({{ f.conversionRatePercentage }}%)</td>
-                      <td><span class="pill" [class.inactive]="!f.isActive">{{ f.isActive ? 'Active' : 'Paused' }}</span></td>
+                      <td>{{ locale.num(f.totalClicks) }} / {{ locale.num(f.conversions) }} ({{ locale.num(f.conversionRatePercentage, 2) }}%)</td>
+                      <td><span class="pill" [class.inactive]="!f.isActive">{{ locale.t(f.isActive ? 'social.admin.active' : 'social.admin.paused') }}</span></td>
                       <td class="act-cell">
-                        <button (click)="addConversion(f.id!)" class="btn-sm">+1 Conv</button>
-                        <button (click)="editFunnel(f)" class="btn-sm">Edit</button>
-                        <button (click)="removeFunnel(f.id!)" class="btn-sm danger">Delete</button>
+                        <button (click)="addConversion(f.id!)" class="btn-sm">{{ locale.t('social.admin.addConversion') }}</button>
+                        <button (click)="editFunnel(f)" class="btn-sm">{{ locale.t('social.admin.edit') }}</button>
+                        <button (click)="removeFunnel(f.id!)" class="btn-sm danger">{{ locale.t('social.admin.delete') }}</button>
                       </td>
                     </tr>
                   }
@@ -301,26 +300,26 @@ type AdminTab = 'channels' | 'funnels' | 'growth' | 'earnings' | 'site';
         <!-- TAB 3: GROWTH ADVISOR & CONFIG -->
         @if (activeTab() === 'growth') {
           <section class="panel">
-            <h2>{{ suggestionForm.id ? 'Edit Recommendation Rule' : 'Add Growth Recommendation Rule' }}</h2>
+            <h2>{{ locale.t(suggestionForm.id ? 'social.admin.editRule' : 'social.admin.addRule') }}</h2>
             <div class="form-grid">
               <div class="field">
-                <label for="sa-suggestionForm-category">Category</label>
-                <input id="sa-suggestionForm-category" [(ngModel)]="suggestionForm.category" placeholder="Retention & Drop-off Fix" />
+                <label for="sa-suggestionForm-category">{{ locale.t('social.admin.category') }}</label>
+                <input id="sa-suggestionForm-category" [(ngModel)]="suggestionForm.category" [placeholder]="locale.t('social.admin.categoryPlaceholder')" />
               </div>
               <div class="field">
-                <label for="sa-suggestionForm-title">Title</label>
-                <input id="sa-suggestionForm-title" [(ngModel)]="suggestionForm.title" placeholder="Optimize First 30 Seconds" />
+                <label for="sa-suggestionForm-title">{{ locale.t('social.admin.fieldTitle') }}</label>
+                <input id="sa-suggestionForm-title" [(ngModel)]="suggestionForm.title" [placeholder]="locale.t('social.admin.titlePlaceholder')" />
               </div>
               <div class="field">
-                <label for="sa-suggestionForm-impact">Impact</label>
+                <label for="sa-suggestionForm-impact">{{ locale.t('social.admin.impact') }}</label>
                 <select id="sa-suggestionForm-impact" [(ngModel)]="suggestionForm.impact">
-                  <option value="High">High</option>
-                  <option value="Medium">Medium</option>
-                  <option value="Low">Low</option>
+                  <option value="High">{{ locale.t('social.admin.impactHigh') }}</option>
+                  <option value="Medium">{{ locale.t('social.admin.impactMedium') }}</option>
+                  <option value="Low">{{ locale.t('social.admin.impactLow') }}</option>
                 </select>
               </div>
               <div class="field">
-                <label for="sa-suggestionForm-applicablePlatform">Applicable Platform</label>
+                <label for="sa-suggestionForm-applicablePlatform">{{ locale.t('social.admin.applicablePlatform') }}</label>
                 <select id="sa-suggestionForm-applicablePlatform" [(ngModel)]="suggestionForm.applicablePlatform">
                   <option value="YouTube">YouTube</option>
                   <option value="Instagram">Instagram</option>
@@ -330,32 +329,32 @@ type AdminTab = 'channels' | 'funnels' | 'growth' | 'earnings' | 'site';
                 </select>
               </div>
               <div class="field">
-                <label for="sa-suggestionForm-estimatedGain">Estimated Gain</label>
-                <input id="sa-suggestionForm-estimatedGain" [(ngModel)]="suggestionForm.estimatedGain" placeholder="+24% Retention" />
+                <label for="sa-suggestionForm-estimatedGain">{{ locale.t('social.admin.estimatedGain') }}</label>
+                <input id="sa-suggestionForm-estimatedGain" [(ngModel)]="suggestionForm.estimatedGain" [placeholder]="locale.t('social.admin.gainPlaceholder')" />
               </div>
               <div class="field field-wide">
-                <label for="sa-suggestionForm-description">Description</label>
+                <label for="sa-suggestionForm-description">{{ locale.t('social.admin.description') }}</label>
                 <input id="sa-suggestionForm-description" [(ngModel)]="suggestionForm.description" />
               </div>
               <div class="field field-wide">
-                <label for="sa-suggestionForm-actionItem">Action Item</label>
+                <label for="sa-suggestionForm-actionItem">{{ locale.t('social.admin.actionItem') }}</label>
                 <input id="sa-suggestionForm-actionItem" [(ngModel)]="suggestionForm.actionItem" />
               </div>
             </div>
             <div class="btn-row">
-              <button (click)="saveSuggestion()" class="btn-primary">💾 Save Suggestion Rule</button>
-              <button (click)="resetSuggestionForm()" class="btn-secondary">Reset</button>
+              <button (click)="saveSuggestion()" class="btn-primary"><span aria-hidden="true">💾</span> {{ locale.t('social.admin.saveRule') }}</button>
+              <button (click)="resetSuggestionForm()" class="btn-secondary">{{ locale.t('social.admin.reset') }}</button>
             </div>
 
-            <div class="table-wrap" role="region" aria-label="Growth suggestions table" tabindex="0">
+            <div class="table-wrap" role="region" [attr.aria-label]="locale.t('social.admin.suggestionsTableAria')" tabindex="0">
               <table class="admin-table">
                 <thead>
                   <tr>
-                    <th scope="col">Title</th>
-                    <th scope="col">Platform</th>
-                    <th scope="col">Impact</th>
-                    <th scope="col">Gain</th>
-                    <th scope="col">Actions</th>
+                    <th scope="col">{{ locale.t('social.admin.colTitle') }}</th>
+                    <th scope="col">{{ locale.t('social.admin.colPlatform') }}</th>
+                    <th scope="col">{{ locale.t('social.admin.colImpact') }}</th>
+                    <th scope="col">{{ locale.t('social.admin.colGain') }}</th>
+                    <th scope="col">{{ locale.t('social.admin.colActions') }}</th>
                   </tr>
                 </thead>
                 <tbody>
@@ -363,11 +362,11 @@ type AdminTab = 'channels' | 'funnels' | 'growth' | 'earnings' | 'site';
                     <tr>
                       <td><strong>{{ s.title }}</strong><br><small>{{ s.category }}</small></td>
                       <td>{{ s.applicablePlatform }}</td>
-                      <td>{{ s.impact }}</td>
+                      <td>{{ impactLabel(s.impact) }}</td>
                       <td>{{ s.estimatedGain }}</td>
                       <td class="act-cell">
-                        <button (click)="editSuggestion(s)" class="btn-sm">Edit</button>
-                        <button (click)="removeSuggestion(s.id)" class="btn-sm danger">Delete</button>
+                        <button (click)="editSuggestion(s)" class="btn-sm">{{ locale.t('social.admin.edit') }}</button>
+                        <button (click)="removeSuggestion(s.id)" class="btn-sm danger">{{ locale.t('social.admin.delete') }}</button>
                       </td>
                     </tr>
                   }
@@ -376,29 +375,29 @@ type AdminTab = 'channels' | 'funnels' | 'growth' | 'earnings' | 'site';
             </div>
 
             <hr class="divider" />
-            <h2>Algorithmic Targets, Upload Times &amp; Keywords</h2>
+            <h2>{{ locale.t('social.admin.targetsTitle') }}</h2>
             <div class="form-grid">
               <div class="field">
-                <label for="sa-growthConfigForm-targetEngagementPercent">Target Engagement (%)</label>
+                <label for="sa-growthConfigForm-targetEngagementPercent">{{ locale.t('social.admin.targetEngagement') }}</label>
                 <input type="number" step="0.1" id="sa-growthConfigForm-targetEngagementPercent" [(ngModel)]="growthConfigForm.targetEngagementPercent" />
               </div>
               <div class="field">
-                <label for="sa-growthConfigForm-targetAvgWatchMinutes">Target Avg Watch Duration (mins)</label>
+                <label for="sa-growthConfigForm-targetAvgWatchMinutes">{{ locale.t('social.admin.targetWatch') }}</label>
                 <input type="number" step="0.1" id="sa-growthConfigForm-targetAvgWatchMinutes" [(ngModel)]="growthConfigForm.targetAvgWatchMinutes" />
               </div>
               <div class="field field-wide">
-                <label for="sa-keywordsCsv">High-Demand Keywords (comma separated)</label>
-                <input id="sa-keywordsCsv" [(ngModel)]="keywordsCsv" placeholder="AI animation tools, Hindu panchang today" />
+                <label for="sa-keywordsCsv">{{ locale.t('social.admin.keywords') }}</label>
+                <input id="sa-keywordsCsv" [(ngModel)]="keywordsCsv" [placeholder]="locale.t('social.admin.keywordsPlaceholder')" />
               </div>
               @for (entry of uploadTimeEntries; track entry.platform) {
                 <div class="field">
-                  <label [attr.for]="'sa-entry-window-' + $index">{{ entry.platform }} Best Time Window</label>
+                  <label [attr.for]="'sa-entry-window-' + $index">{{ locale.t('social.admin.bestTime', { platform: entry.platform }) }}</label>
                   <input [attr.id]="'sa-entry-window-' + $index" [(ngModel)]="entry.window" />
                 </div>
               }
             </div>
             <div class="btn-row">
-              <button (click)="saveGrowthConfig()" class="btn-primary">💾 Save Advisor Config</button>
+              <button (click)="saveGrowthConfig()" class="btn-primary"><span aria-hidden="true">💾</span> {{ locale.t('social.admin.saveAdvisor') }}</button>
             </div>
           </section>
         }
@@ -406,17 +405,17 @@ type AdminTab = 'channels' | 'funnels' | 'growth' | 'earnings' | 'site';
         <!-- TAB 4: EARNINGS BENCHMARKS & NICHES -->
         @if (activeTab() === 'earnings') {
           <section class="panel">
-            <h2>Platform Calculator Benchmarks</h2>
+            <h2>{{ locale.t('social.admin.benchmarksTitle') }}</h2>
             <div class="stack">
               @for (b of earningsForm.platformBenchmarks; track $index) {
                 <div class="subcard">
                   <div class="form-grid">
-                    <div class="field"><label [attr.for]="'sa-b-platform-' + $index">Platform</label><input [attr.id]="'sa-b-platform-' + $index" [(ngModel)]="b.platform" /></div>
-                    <div class="field"><label [attr.for]="'sa-b-icon-' + $index">Icon</label><input [attr.id]="'sa-b-icon-' + $index" [(ngModel)]="b.icon" /></div>
-                    <div class="field"><label [attr.for]="'sa-b-defaultMonthlyViews-' + $index">Default Views</label><input type="number" [attr.id]="'sa-b-defaultMonthlyViews-' + $index" [(ngModel)]="b.defaultMonthlyViews" /></div>
-                    <div class="field"><label [attr.for]="'sa-b-defaultRpmUsd-' + $index">Default RPM ($)</label><input type="number" step="0.01" [attr.id]="'sa-b-defaultRpmUsd-' + $index" [(ngModel)]="b.defaultRpmUsd" /></div>
-                    <div class="field"><label [attr.for]="'sa-b-defaultSponsorshipUsd-' + $index">Default Sponsor ($)</label><input type="number" [attr.id]="'sa-b-defaultSponsorshipUsd-' + $index" [(ngModel)]="b.defaultSponsorshipUsd" /></div>
-                    <div class="field"><label [attr.for]="'sa-b-affiliateConversionRatePercent-' + $index">Affiliate Conv (%)</label><input type="number" step="0.1" [attr.id]="'sa-b-affiliateConversionRatePercent-' + $index" [(ngModel)]="b.affiliateConversionRatePercent" /></div>
+                    <div class="field"><label [attr.for]="'sa-b-platform-' + $index">{{ locale.t('social.admin.platform') }}</label><input [attr.id]="'sa-b-platform-' + $index" [(ngModel)]="b.platform" /></div>
+                    <div class="field"><label [attr.for]="'sa-b-icon-' + $index">{{ locale.t('social.admin.icon') }}</label><input [attr.id]="'sa-b-icon-' + $index" [(ngModel)]="b.icon" /></div>
+                    <div class="field"><label [attr.for]="'sa-b-defaultMonthlyViews-' + $index">{{ locale.t('social.admin.defaultViews') }}</label><input type="number" [attr.id]="'sa-b-defaultMonthlyViews-' + $index" [(ngModel)]="b.defaultMonthlyViews" /></div>
+                    <div class="field"><label [attr.for]="'sa-b-defaultRpmUsd-' + $index">{{ locale.t('social.admin.defaultRpm') }}</label><input type="number" step="0.01" [attr.id]="'sa-b-defaultRpmUsd-' + $index" [(ngModel)]="b.defaultRpmUsd" /></div>
+                    <div class="field"><label [attr.for]="'sa-b-defaultSponsorshipUsd-' + $index">{{ locale.t('social.admin.defaultSponsor') }}</label><input type="number" [attr.id]="'sa-b-defaultSponsorshipUsd-' + $index" [(ngModel)]="b.defaultSponsorshipUsd" /></div>
+                    <div class="field"><label [attr.for]="'sa-b-affiliateConversionRatePercent-' + $index">{{ locale.t('social.admin.affiliateConv') }}</label><input type="number" step="0.1" [attr.id]="'sa-b-affiliateConversionRatePercent-' + $index" [(ngModel)]="b.affiliateConversionRatePercent" /></div>
                   </div>
                 </div>
               }
@@ -424,45 +423,45 @@ type AdminTab = 'channels' | 'funnels' | 'growth' | 'earnings' | 'site';
 
             <hr class="divider" />
             <div class="row-between">
-              <h2>Content Niches &amp; RPM Ranges</h2>
-              <button (click)="addNiche()" class="btn-sm">+ Add Niche</button>
+              <h2>{{ locale.t('social.admin.nichesTitle') }}</h2>
+              <button (click)="addNiche()" class="btn-sm">{{ locale.t('social.admin.addNiche') }}</button>
             </div>
             <div class="stack">
               @for (n of earningsForm.niches; track $index) {
                 <div class="subcard">
                   <div class="form-grid">
-                    <div class="field"><label [attr.for]="'sa-n-name-' + $index">Niche Name</label><input [attr.id]="'sa-n-name-' + $index" [(ngModel)]="n.name" /></div>
-                    <div class="field"><label [attr.for]="'sa-n-minRpmUsd-' + $index">Min RPM ($)</label><input type="number" step="0.1" [attr.id]="'sa-n-minRpmUsd-' + $index" [(ngModel)]="n.minRpmUsd" /></div>
-                    <div class="field"><label [attr.for]="'sa-n-maxRpmUsd-' + $index">Max RPM ($)</label><input type="number" step="0.1" [attr.id]="'sa-n-maxRpmUsd-' + $index" [(ngModel)]="n.maxRpmUsd" /></div>
-                    <div class="field"><label [attr.for]="'sa-n-suggestedRpmUsd-' + $index">Suggested RPM ($)</label><input type="number" step="0.1" [attr.id]="'sa-n-suggestedRpmUsd-' + $index" [(ngModel)]="n.suggestedRpmUsd" /></div>
-                    <div class="field field-wide"><label [attr.for]="'sa-n-tip-' + $index">Tip</label><input [attr.id]="'sa-n-tip-' + $index" [(ngModel)]="n.tip" /></div>
+                    <div class="field"><label [attr.for]="'sa-n-name-' + $index">{{ locale.t('social.admin.nicheName') }}</label><input [attr.id]="'sa-n-name-' + $index" [(ngModel)]="n.name" /></div>
+                    <div class="field"><label [attr.for]="'sa-n-minRpmUsd-' + $index">{{ locale.t('social.admin.minRpm') }}</label><input type="number" step="0.1" [attr.id]="'sa-n-minRpmUsd-' + $index" [(ngModel)]="n.minRpmUsd" /></div>
+                    <div class="field"><label [attr.for]="'sa-n-maxRpmUsd-' + $index">{{ locale.t('social.admin.maxRpm') }}</label><input type="number" step="0.1" [attr.id]="'sa-n-maxRpmUsd-' + $index" [(ngModel)]="n.maxRpmUsd" /></div>
+                    <div class="field"><label [attr.for]="'sa-n-suggestedRpmUsd-' + $index">{{ locale.t('social.admin.suggestedRpm') }}</label><input type="number" step="0.1" [attr.id]="'sa-n-suggestedRpmUsd-' + $index" [(ngModel)]="n.suggestedRpmUsd" /></div>
+                    <div class="field field-wide"><label [attr.for]="'sa-n-tip-' + $index">{{ locale.t('social.admin.tip') }}</label><input [attr.id]="'sa-n-tip-' + $index" [(ngModel)]="n.tip" /></div>
                   </div>
-                  <button (click)="removeNiche($index)" class="btn-sm danger">Remove Niche</button>
+                  <button (click)="removeNiche($index)" class="btn-sm danger">{{ locale.t('social.admin.removeNiche') }}</button>
                 </div>
               }
             </div>
 
             <hr class="divider" />
             <div class="row-between">
-              <h2>Monetization Opportunities</h2>
-              <button (click)="addOpportunity()" class="btn-sm">+ Add Opportunity</button>
+              <h2>{{ locale.t('social.admin.opportunitiesTitle') }}</h2>
+              <button (click)="addOpportunity()" class="btn-sm">{{ locale.t('social.admin.addOpportunity') }}</button>
             </div>
             <div class="stack">
               @for (opp of earningsForm.opportunities; track $index) {
                 <div class="subcard">
                   <div class="form-grid">
-                    <div class="field"><label [attr.for]="'sa-opp-title-' + $index">Title</label><input [attr.id]="'sa-opp-title-' + $index" [(ngModel)]="opp.title" /></div>
-                    <div class="field"><label [attr.for]="'sa-opp-platform-' + $index">Platform (or All)</label><input [attr.id]="'sa-opp-platform-' + $index" [(ngModel)]="opp.platform" /></div>
-                    <div class="field"><label [attr.for]="'sa-opp-actionUrl-' + $index">Action URL</label><input [attr.id]="'sa-opp-actionUrl-' + $index" [(ngModel)]="opp.actionUrl" /></div>
-                    <div class="field field-wide"><label [attr.for]="'sa-opp-description-' + $index">Description</label><input [attr.id]="'sa-opp-description-' + $index" [(ngModel)]="opp.description" /></div>
+                    <div class="field"><label [attr.for]="'sa-opp-title-' + $index">{{ locale.t('social.admin.fieldTitle') }}</label><input [attr.id]="'sa-opp-title-' + $index" [(ngModel)]="opp.title" /></div>
+                    <div class="field"><label [attr.for]="'sa-opp-platform-' + $index">{{ locale.t('social.admin.platformOrAll') }}</label><input [attr.id]="'sa-opp-platform-' + $index" [(ngModel)]="opp.platform" /></div>
+                    <div class="field"><label [attr.for]="'sa-opp-actionUrl-' + $index">{{ locale.t('social.admin.actionUrl') }}</label><input [attr.id]="'sa-opp-actionUrl-' + $index" [(ngModel)]="opp.actionUrl" /></div>
+                    <div class="field field-wide"><label [attr.for]="'sa-opp-description-' + $index">{{ locale.t('social.admin.description') }}</label><input [attr.id]="'sa-opp-description-' + $index" [(ngModel)]="opp.description" /></div>
                   </div>
-                  <button (click)="removeOpportunity($index)" class="btn-sm danger">Remove</button>
+                  <button (click)="removeOpportunity($index)" class="btn-sm danger">{{ locale.t('social.admin.remove') }}</button>
                 </div>
               }
             </div>
 
             <div class="btn-row">
-              <button (click)="saveEarningsConfig()" class="btn-primary">💾 Save All Earnings Benchmarks</button>
+              <button (click)="saveEarningsConfig()" class="btn-primary"><span aria-hidden="true">💾</span> {{ locale.t('social.admin.saveEarnings') }}</button>
             </div>
           </section>
         }
@@ -470,142 +469,132 @@ type AdminTab = 'channels' | 'funnels' | 'growth' | 'earnings' | 'site';
         <!-- TAB 5: SITE CONFIG & CENTRAL GLOBAL ECOSYSTEM -->
         @if (activeTab() === 'site') {
           <section class="panel">
-            <h2>SocialPulse App Settings</h2>
+            <h2>{{ locale.t('social.admin.appSettings') }}</h2>
             <div class="form-grid">
-              <div class="field field-wide"><label for="sa-siteForm-heroTitle">Hero Title</label><input id="sa-siteForm-heroTitle" [(ngModel)]="siteForm.heroTitle" /></div>
-              <div class="field field-wide"><label for="sa-siteForm-heroSubtitle">Hero Subtitle</label><textarea rows="3" id="sa-siteForm-heroSubtitle" [(ngModel)]="siteForm.heroSubtitle"></textarea></div>
-              <div class="field"><label for="sa-siteForm-youtubeSnippetHeader">YouTube Snippet Header</label><input id="sa-siteForm-youtubeSnippetHeader" [(ngModel)]="siteForm.youtubeSnippetHeader" /></div>
-              <div class="field"><label for="sa-siteForm-youtubeSnippetFooter">YouTube Snippet Footer</label><input id="sa-siteForm-youtubeSnippetFooter" [(ngModel)]="siteForm.youtubeSnippetFooter" /></div>
-              <div class="field"><label for="sa-siteForm-hashtags">Default Hashtags</label><input id="sa-siteForm-hashtags" [(ngModel)]="siteForm.hashtags" /></div>
-              <div class="field"><label for="sa-siteForm-defaultDestinationBaseUrl">Default Funnel Destination</label><input id="sa-siteForm-defaultDestinationBaseUrl" [(ngModel)]="siteForm.defaultDestinationBaseUrl" /></div>
+              <div class="field field-wide"><label for="sa-siteForm-heroTitle">{{ locale.t('social.admin.heroTitle') }}</label><input id="sa-siteForm-heroTitle" [(ngModel)]="siteForm.heroTitle" /></div>
+              <div class="field field-wide"><label for="sa-siteForm-heroSubtitle">{{ locale.t('social.admin.heroSubtitle') }}</label><textarea rows="3" id="sa-siteForm-heroSubtitle" [(ngModel)]="siteForm.heroSubtitle"></textarea></div>
+              <div class="field"><label for="sa-siteForm-youtubeSnippetHeader">{{ locale.t('social.admin.snippetHeader') }}</label><input id="sa-siteForm-youtubeSnippetHeader" [(ngModel)]="siteForm.youtubeSnippetHeader" /></div>
+              <div class="field"><label for="sa-siteForm-youtubeSnippetFooter">{{ locale.t('social.admin.snippetFooter') }}</label><input id="sa-siteForm-youtubeSnippetFooter" [(ngModel)]="siteForm.youtubeSnippetFooter" /></div>
+              <div class="field"><label for="sa-siteForm-hashtags">{{ locale.t('social.admin.hashtags') }}</label><input id="sa-siteForm-hashtags" [(ngModel)]="siteForm.hashtags" /></div>
+              <div class="field"><label for="sa-siteForm-defaultDestinationBaseUrl">{{ locale.t('social.admin.defaultDestination') }}</label><input id="sa-siteForm-defaultDestinationBaseUrl" [(ngModel)]="siteForm.defaultDestinationBaseUrl" /></div>
             </div>
             <div class="btn-row">
-              <button (click)="saveSiteConfig()" class="btn-primary">💾 Save Site &amp; Ad Config</button>
+              <button (click)="saveSiteConfig()" class="btn-primary"><span aria-hidden="true">💾</span> {{ locale.t('social.admin.saveSiteAds') }}</button>
             </div>
 
             <hr class="divider" />
-            <h2>💰 Google AdSense &amp; Sponsor Monetization</h2>
-            <p class="muted">
-              Configure runtime AdSense Publisher ID (<code>ca-pub-...</code>) and slot IDs for high-traffic pages,
-              or enable a sponsor banner fallback. Left empty = no empty ad boxes shown.
-            </p>
+            <h2><span aria-hidden="true">💰</span> {{ locale.t('social.admin.adsTitle') }}</h2>
+            <p class="muted">{{ locale.t('social.admin.adsBody') }}</p>
             <div class="form-grid">
               <div class="field field-wide">
                 <label class="chk">
                   <input type="checkbox" [(ngModel)]="adsForm.adsEnabled" />
-                  <span>Enable Google AdSense Slots Across Site</span>
+                  <span>{{ locale.t('social.admin.enableAds') }}</span>
                 </label>
               </div>
               <div class="field field-wide">
-                <label>AdSense Publisher ID (Managed in Central Admin)</label>
+                <label>{{ locale.t('social.admin.publisherId') }}</label>
                 <div class="central-pill-row">
                   <span class="status-pill" [class.ok]="!!(adsForm.adSenseClientId || integrationsView()?.adSenseClientId)">
-                    {{ adsForm.adSenseClientId || integrationsView()?.adSenseClientId || 'Not configured yet in Central Admin' }}
+                    {{ adsForm.adSenseClientId || integrationsView()?.adSenseClientId || locale.t('social.admin.notConfiguredCentral') }}
                   </span>
                   <a [href]="ecosystem.adminPortalUrl() + '/settings?tab=integrations'" target="_blank" rel="noopener" class="btn-sm">
-                    Manage Publisher ID in Central Admin →
+                    {{ locale.t('social.admin.managePublisherId') }} <span aria-hidden="true">→</span>
                   </a>
                 </div>
               </div>
               <div class="field">
-                <label for="sa-adsForm-adLabel">Ad Container Label</label>
-                <input id="sa-adsForm-adLabel" [(ngModel)]="adsForm.adLabel" placeholder="Advertisement" />
+                <label for="sa-adsForm-adLabel">{{ locale.t('social.admin.adLabel') }}</label>
+                <input id="sa-adsForm-adLabel" [(ngModel)]="adsForm.adLabel" [placeholder]="locale.t('social.ads.advertisement')" />
               </div>
-              <div class="field"><label for="sa-adsForm-headerAdSlotId">Header Ad Slot ID</label><input id="sa-adsForm-headerAdSlotId" [(ngModel)]="adsForm.headerAdSlotId" placeholder="10-digit slot ID" /></div>
-              <div class="field"><label for="sa-adsForm-inFeedAdSlotId">In-Feed Ad Slot ID</label><input id="sa-adsForm-inFeedAdSlotId" [(ngModel)]="adsForm.inFeedAdSlotId" placeholder="10-digit slot ID" /></div>
-              <div class="field"><label for="sa-adsForm-sidebarAdSlotId">Sidebar Ad Slot ID</label><input id="sa-adsForm-sidebarAdSlotId" [(ngModel)]="adsForm.sidebarAdSlotId" placeholder="10-digit slot ID" /></div>
-              <div class="field"><label for="sa-adsForm-footerAdSlotId">Footer Ad Slot ID</label><input id="sa-adsForm-footerAdSlotId" [(ngModel)]="adsForm.footerAdSlotId" placeholder="10-digit slot ID" /></div>
+              <div class="field"><label for="sa-adsForm-headerAdSlotId">{{ locale.t('social.admin.headerSlot') }}</label><input id="sa-adsForm-headerAdSlotId" [(ngModel)]="adsForm.headerAdSlotId" [placeholder]="locale.t('social.admin.slotPlaceholder')" /></div>
+              <div class="field"><label for="sa-adsForm-inFeedAdSlotId">{{ locale.t('social.admin.inFeedSlot') }}</label><input id="sa-adsForm-inFeedAdSlotId" [(ngModel)]="adsForm.inFeedAdSlotId" [placeholder]="locale.t('social.admin.slotPlaceholder')" /></div>
+              <div class="field"><label for="sa-adsForm-sidebarAdSlotId">{{ locale.t('social.admin.sidebarSlot') }}</label><input id="sa-adsForm-sidebarAdSlotId" [(ngModel)]="adsForm.sidebarAdSlotId" [placeholder]="locale.t('social.admin.slotPlaceholder')" /></div>
+              <div class="field"><label for="sa-adsForm-footerAdSlotId">{{ locale.t('social.admin.footerSlot') }}</label><input id="sa-adsForm-footerAdSlotId" [(ngModel)]="adsForm.footerAdSlotId" [placeholder]="locale.t('social.admin.slotPlaceholder')" /></div>
 
               <div class="field field-wide">
                 <label class="chk">
                   <input type="checkbox" [(ngModel)]="adsForm.sponsorBannerEnabled" />
-                  <span>Enable Sponsor / Affiliate Banner Fallback (when AdSense slot is unset)</span>
+                  <span>{{ locale.t('social.admin.enableSponsor') }}</span>
                 </label>
               </div>
-              <div class="field"><label for="sa-adsForm-sponsorBadge">Sponsor Badge</label><input id="sa-adsForm-sponsorBadge" [(ngModel)]="adsForm.sponsorBadge" placeholder="Featured" /></div>
-              <div class="field"><label for="sa-adsForm-sponsorTitle">Sponsor Title</label><input id="sa-adsForm-sponsorTitle" [(ngModel)]="adsForm.sponsorTitle" placeholder="Creator Gear & Tools" /></div>
-              <div class="field field-wide"><label for="sa-adsForm-sponsorDescription">Sponsor Description</label><input id="sa-adsForm-sponsorDescription" [(ngModel)]="adsForm.sponsorDescription" placeholder="Short promo copy..." /></div>
-              <div class="field"><label for="sa-adsForm-sponsorCtaText">Sponsor CTA Text</label><input id="sa-adsForm-sponsorCtaText" [(ngModel)]="adsForm.sponsorCtaText" placeholder="Learn More" /></div>
-              <div class="field"><label for="sa-adsForm-sponsorUrl">Sponsor Destination URL (https://)</label><input id="sa-adsForm-sponsorUrl" [(ngModel)]="adsForm.sponsorUrl" placeholder="https://..." /></div>
+              <div class="field"><label for="sa-adsForm-sponsorBadge">{{ locale.t('social.admin.sponsorBadge') }}</label><input id="sa-adsForm-sponsorBadge" [(ngModel)]="adsForm.sponsorBadge" [placeholder]="locale.t('social.ads.featured')" /></div>
+              <div class="field"><label for="sa-adsForm-sponsorTitle">{{ locale.t('social.admin.sponsorTitle') }}</label><input id="sa-adsForm-sponsorTitle" [(ngModel)]="adsForm.sponsorTitle" [placeholder]="locale.t('social.admin.sponsorTitlePlaceholder')" /></div>
+              <div class="field field-wide"><label for="sa-adsForm-sponsorDescription">{{ locale.t('social.admin.sponsorDescription') }}</label><input id="sa-adsForm-sponsorDescription" [(ngModel)]="adsForm.sponsorDescription" [placeholder]="locale.t('social.admin.sponsorDescPlaceholder')" /></div>
+              <div class="field"><label for="sa-adsForm-sponsorCtaText">{{ locale.t('social.admin.sponsorCta') }}</label><input id="sa-adsForm-sponsorCtaText" [(ngModel)]="adsForm.sponsorCtaText" [placeholder]="locale.t('social.ads.learnMore')" /></div>
+              <div class="field"><label for="sa-adsForm-sponsorUrl">{{ locale.t('social.admin.sponsorUrl') }}</label><input id="sa-adsForm-sponsorUrl" [(ngModel)]="adsForm.sponsorUrl" placeholder="https://..." /></div>
             </div>
             <div class="btn-row">
-              <button (click)="saveSiteConfig()" class="btn-primary">💾 Save AdSense &amp; Sponsor Config</button>
+              <button (click)="saveSiteConfig()" class="btn-primary"><span aria-hidden="true">💾</span> {{ locale.t('social.admin.saveAdsSponsor') }}</button>
             </div>
 
             <hr class="divider" />
-            <h2>🔑 Shared Third-Party Credentials &amp; Per-App OAuth</h2>
-            <p class="muted">
-              YouTube Data API Key, Google OAuth Client ID/Secret, and AdSense Publisher ID are stored AES-encrypted in
-              <code>Central Admin (AdminDb)</code> and read server-side — never exposed over public APIs.
-              Configure per-app Redirect URI and ecosystem endpoint below.
-            </p>
+            <h2><span aria-hidden="true">🔑</span> {{ locale.t('social.admin.credentialsTitle') }}</h2>
+            <p class="muted">{{ locale.t('social.admin.credentialsBody') }}</p>
             <div class="global-summary">
               <div>
-                <strong>YouTube Data API v3 Key:</strong>
+                <strong>{{ locale.t('social.admin.ytApiKey') }}</strong>
                 @if (integrationsView()?.hasYouTubeApiKey) {
-                  <span> ✅ Configured ({{ integrationsView()?.youTubeApiKeyMasked || '••••' }})</span>
+                  <span> {{ locale.t('social.admin.configured', { value: integrationsView()?.youTubeApiKeyMasked || '••••' }) }}</span>
                 } @else {
-                  <span> Not set — keyless RSS/public fallback active</span>
+                  <span> {{ locale.t('social.admin.keylessFallback') }}</span>
                 }
               </div>
               <div>
-                <strong>Google / YouTube OAuth App:</strong>
+                <strong>{{ locale.t('social.admin.oauthApp') }}</strong>
                 @if (integrationsView()?.isYouTubeOAuthConfigured) {
-                  <span> ✅ Active ({{ integrationsView()?.googleClientId }})</span>
+                  <span> {{ locale.t('social.admin.activeValue', { value: integrationsView()?.googleClientId }) }}</span>
                 } @else {
-                  <span> Not set in Central Admin</span>
+                  <span> {{ locale.t('social.admin.notSetCentral') }}</span>
                 }
               </div>
               <div>
-                <strong>Google AdSense Publisher ID:</strong>
-                <span> {{ integrationsView()?.adSenseClientId || adsForm.adSenseClientId || 'Not set in Central Admin' }}</span>
+                <strong>{{ locale.t('social.admin.publisherIdLabel') }}</strong>
+                <span> {{ integrationsView()?.adSenseClientId || adsForm.adSenseClientId || locale.t('social.admin.notSetCentral') }}</span>
               </div>
             </div>
             <div class="form-grid">
               <div class="field">
-                <label for="sa-integrationsForm-ecosystemConfigUrl">Central Config API URL</label>
+                <label for="sa-integrationsForm-ecosystemConfigUrl">{{ locale.t('social.admin.configApiUrl') }}</label>
                 <input id="sa-integrationsForm-ecosystemConfigUrl" [(ngModel)]="integrationsForm.ecosystemConfigUrl" placeholder="https://id.keshavsingh.in/api/config" />
               </div>
               <div class="field">
-                <label for="sa-integrationsForm-oAuthRedirectUri">Per-App OAuth Redirect URI</label>
+                <label for="sa-integrationsForm-oAuthRedirectUri">{{ locale.t('social.admin.redirectUri') }}</label>
                 <input id="sa-integrationsForm-oAuthRedirectUri" [(ngModel)]="integrationsForm.oAuthRedirectUri" placeholder="https://social.keshavsingh.in/youtube/callback" />
               </div>
             </div>
             <div class="btn-row">
-              <button (click)="saveIntegrations()" class="btn-primary">💾 Save Per-App Routing Config</button>
+              <button (click)="saveIntegrations()" class="btn-primary"><span aria-hidden="true">💾</span> {{ locale.t('social.admin.saveRouting') }}</button>
               <a [href]="ecosystem.adminPortalUrl() + '/settings?tab=integrations'" target="_blank" rel="noopener" class="btn-secondary link-btn">
-                Manage Shared API Keys &amp; Secrets in Central Admin →
+                {{ locale.t('social.admin.manageSecrets') }} <span aria-hidden="true">→</span>
               </a>
             </div>
 
             <hr class="divider" />
-            <h2>🌐 Language &amp; Localization Policy (Central Admin / Per-Site Override)</h2>
-            <p class="muted">
-              Defaults and enabled languages come from Central Admin DB (<code>social</code>).
-              Enable a per-site override here to enforce English-only, Hindi-only, or custom switcher rules for SocialPulse.
-            </p>
+            <h2><span aria-hidden="true">🌐</span> {{ locale.t('social.admin.localizationTitle') }}</h2>
+            <p class="muted">{{ locale.t('social.admin.localizationBody') }}</p>
             @if (locAdminState(); as st) {
               <div class="global-summary">
-                <div><strong>Central Admin Policy:</strong> {{ st.centralAdminPolicy.defaultLocale.toUpperCase() }} ({{ st.centralAdminPolicy.enabledLocales.join(', ') }})</div>
-                <div><strong>Effective Now:</strong> {{ st.effectivePolicy.defaultLocale.toUpperCase() }} • Controlled by: <code>{{ st.effectivePolicy.controlledBy }}</code></div>
+                <div><strong>{{ locale.t('social.admin.centralPolicy') }}</strong> {{ st.centralAdminPolicy.defaultLocale.toUpperCase() }} ({{ st.centralAdminPolicy.enabledLocales.join(', ') }})</div>
+                <div><strong>{{ locale.t('social.admin.effectiveNow') }}</strong> {{ st.effectivePolicy.defaultLocale.toUpperCase() }} • {{ locale.t('social.admin.controlledBy') }} <code>{{ st.effectivePolicy.controlledBy }}</code></div>
               </div>
             }
             <div class="form-grid">
               <div class="field field-wide">
                 <label class="chk">
                   <input type="checkbox" [(ngModel)]="locForm.overrideCentralLocalization" />
-                  <span>Override Central Admin localization policy on SocialPulse</span>
+                  <span>{{ locale.t('social.admin.overrideCentral') }}</span>
                 </label>
               </div>
               <div class="field">
-                <label for="sa-locForm-defaultLocale">Site Default Language</label>
+                <label for="sa-locForm-defaultLocale">{{ locale.t('social.admin.siteDefaultLanguage') }}</label>
                 <select id="sa-locForm-defaultLocale" [(ngModel)]="locForm.defaultLocale" [disabled]="!locForm.overrideCentralLocalization">
-                  <option value="en">English (en - Default)</option>
-                  <option value="hi">हिन्दी (Hindi)</option>
+                  <option value="en">{{ locale.t('social.admin.langEnglishDefault') }}</option>
+                  <option value="hi">हिन्दी (hi)</option>
                 </select>
               </div>
               <div class="field">
-                <label>Enabled Languages</label>
+                <label>{{ locale.t('social.admin.enabledLanguages') }}</label>
                 <div style="display:flex;gap:1rem;padding-top:0.35rem;">
                   <label class="chk">
                     <input type="checkbox" [checked]="hasLocLocale('en')" [disabled]="!locForm.overrideCentralLocalization" (change)="toggleLocLocale('en', $event)" />
@@ -620,43 +609,40 @@ type AdminTab = 'channels' | 'funnels' | 'growth' | 'earnings' | 'site';
               <div class="field field-wide" style="display:flex;flex-wrap:wrap;gap:1.25rem;">
                 <label class="chk">
                   <input type="checkbox" [(ngModel)]="locForm.showLanguagePicker" [disabled]="!locForm.overrideCentralLocalization" />
-                  <span>Show header language switcher</span>
+                  <span>{{ locale.t('social.admin.showSwitcher') }}</span>
                 </label>
                 <label class="chk">
                   <input type="checkbox" [(ngModel)]="locForm.allowVisitorLanguageSwitch" [disabled]="!locForm.overrideCentralLocalization" />
-                  <span>Allow visitors to switch language</span>
+                  <span>{{ locale.t('social.admin.allowSwitch') }}</span>
                 </label>
                 <label class="chk">
                   <input type="checkbox" [(ngModel)]="locForm.forceLocale" [disabled]="!locForm.overrideCentralLocalization" />
-                  <span>Force default language (lock out visitors)</span>
+                  <span>{{ locale.t('social.admin.forceDefault') }}</span>
                 </label>
               </div>
             </div>
             <div class="btn-row">
               <button type="button" (click)="saveLocalizationPolicy()" [disabled]="locSaving()" class="btn-primary">
-                {{ locSaving() ? 'Saving...' : '💾 Save Language & Localization Policy' }}
+                @if (locSaving()) { {{ locale.t('social.admin.saving') }} } @else { <span aria-hidden="true">💾</span> {{ locale.t('social.admin.saveLocalization') }} }
               </button>
               <a [href]="ecosystem.adminPortalUrl() + '/website'" target="_blank" rel="noopener" class="btn-secondary link-btn">
-                Edit Central Website Defaults →
+                {{ locale.t('social.admin.editWebsiteDefaults') }} <span aria-hidden="true">→</span>
               </a>
             </div>
 
             <hr class="divider" />
-            <h2>Central Global Configuration (Read Live from Central Admin)</h2>
-            <p class="muted">
-              Global creator identity, creator channels, ecosystem navigation links, and copyright footer notice are centrally stored in
-              <code>admin</code> so updating them once updates all apps together.
-            </p>
+            <h2>{{ locale.t('social.admin.globalTitle') }}</h2>
+            <p class="muted">{{ locale.t('social.admin.globalBody') }}</p>
             <div class="global-summary">
-              <div><strong>Creator Name:</strong> {{ ecosystem.creatorName() || 'Not configured yet' }}</div>
-              <div><strong>Primary YouTube Channel:</strong> {{ ecosystem.youtubeChannelName() || 'None' }} ({{ ecosystem.youtubeChannelUrl() || '—' }})</div>
-              <div><strong>Synced Ecosystem Channels:</strong> {{ ecosystem.channels().length }} channel(s)</div>
-              <div><strong>Footer Copyright:</strong> {{ ecosystem.copyrightNotice() || '—' }}</div>
-              <div><strong>Registered Ecosystem Apps:</strong> {{ ecosystem.websites().length }} apps synced</div>
+              <div><strong>{{ locale.t('social.admin.creatorName') }}</strong> {{ ecosystem.creatorName() || locale.t('social.admin.notConfigured') }}</div>
+              <div><strong>{{ locale.t('social.admin.primaryChannel') }}</strong> {{ ecosystem.youtubeChannelName() || locale.t('social.admin.none') }} ({{ ecosystem.youtubeChannelUrl() || '—' }})</div>
+              <div><strong>{{ locale.t('social.admin.syncedChannels') }}</strong> {{ locale.t('social.admin.channelCount', { count: locale.num(ecosystem.channels().length) }) }}</div>
+              <div><strong>{{ locale.t('social.admin.footerCopyright') }}</strong> {{ ecosystem.copyrightNotice() || '—' }}</div>
+              <div><strong>{{ locale.t('social.admin.registeredApps') }}</strong> {{ locale.t('social.admin.appsSynced', { count: locale.num(ecosystem.websites().length) }) }}</div>
             </div>
             <div class="btn-row">
               <a [href]="ecosystem.adminPortalUrl() + '/website'" target="_blank" rel="noopener" class="btn-primary">
-                Manage Channels &amp; Websites in Central Admin →
+                {{ locale.t('social.admin.manageCentral') }} <span aria-hidden="true">→</span>
               </a>
             </div>
           </section>
@@ -736,7 +722,8 @@ export class SocialAdminComponent implements OnInit {
 
   readonly activeTab = signal<AdminTab>('channels');
   readonly status = signal<AdminStatus | null>(null);
-  readonly feedback = signal<{ message: string; isError: boolean } | null>(null);
+  /** Feedback as a translation key (or an API message shown as-is), params and optional HTTP status. */
+  readonly feedback = signal<{ key: string; params?: TranslationParams; code?: number; isError: boolean } | null>(null);
   readonly syncing = signal(false);
   readonly loadingData = signal(false);
   readonly integrationsView = signal<IntegrationSettingsView | null>(null);
@@ -785,19 +772,19 @@ export class SocialAdminComponent implements OnInit {
     this.loadingData.set(true);
     this.analytics.getAdminStatus().pipe(finalize(done)).subscribe({
       next: s => this.status.set(s),
-      error: err => this.notifyError('Failed to verify Admin API session', err)
+      error: err => this.notifyError('social.admin.err.verifySession', err)
     });
     this.analytics.getAdminChannels().pipe(finalize(done)).subscribe({
       next: list => this.channels.set(list),
-      error: err => this.notifyError('Failed to load channels', err)
+      error: err => this.notifyError('social.admin.err.loadChannels', err)
     });
     this.analytics.getAdminFunnels().pipe(finalize(done)).subscribe({
       next: list => this.funnels.set(list),
-      error: err => this.notifyError('Failed to load funnels', err)
+      error: err => this.notifyError('social.admin.err.loadFunnels', err)
     });
     this.analytics.getAdminSuggestions().pipe(finalize(done)).subscribe({
       next: list => this.suggestions.set(list),
-      error: err => this.notifyError('Failed to load recommendations', err)
+      error: err => this.notifyError('social.admin.err.loadRecommendations', err)
     });
     this.analytics.getIntegrations().pipe(finalize(done)).subscribe({
       next: v => {
@@ -805,7 +792,7 @@ export class SocialAdminComponent implements OnInit {
         this.integrationsForm.ecosystemConfigUrl = v.ecosystemConfigUrl || 'https://id.keshavsingh.in/api/config';
         this.integrationsForm.oAuthRedirectUri = v.oAuthRedirectUri || '';
       },
-      error: err => this.notifyError('Failed to load integrations status', err)
+      error: err => this.notifyError('social.admin.err.loadIntegrations', err)
     });
     this.analytics.getGrowthConfig().pipe(finalize(done)).subscribe(cfg => {
       this.growthConfigForm = cfg;
@@ -837,7 +824,7 @@ export class SocialAdminComponent implements OnInit {
       },
       error: err => {
         this.syncing.set(false);
-        this.notifyError('Failed to sync ecosystem', err);
+        this.notifyError('social.admin.err.syncEcosystem', err);
       }
     });
   }
@@ -852,7 +839,7 @@ export class SocialAdminComponent implements OnInit {
       },
       error: err => {
         this.syncing.set(false);
-        this.notifyError('Failed to refresh YouTube feeds', err);
+        this.notifyError('social.admin.err.refreshYouTube', err);
       }
     });
   }
@@ -861,19 +848,19 @@ export class SocialAdminComponent implements OnInit {
     this.analytics.syncChannelLive(id).subscribe({
       next: updated => {
         this.channels.update(list => list.map(c => c.id === updated.id ? updated : c));
-        this.notify(`Synced live data for ${updated.channelName} (${updated.recentVideos?.length || 0} recent videos).`);
+        this.notify('social.admin.ok.syncedChannel', { name: updated.channelName, count: updated.recentVideos?.length || 0 });
       },
-      error: err => this.notifyError('Live sync failed', err)
+      error: err => this.notifyError('social.admin.err.liveSync', err)
     });
   }
 
   runPurgeLegacy(): void {
     this.analytics.purgeLegacyDemo().subscribe({
       next: res => {
-        this.notify(`Removed ${res.purgedChannels} legacy demo channel(s).`);
+        this.notify('social.admin.ok.purged', { count: res.purgedChannels });
         this.analytics.getAdminChannels().subscribe(list => this.channels.set(list));
       },
-      error: err => this.notifyError('Purge failed', err)
+      error: err => this.notifyError('social.admin.err.purge', err)
     });
   }
 
@@ -885,9 +872,9 @@ export class SocialAdminComponent implements OnInit {
       next: saved => {
         this.integrationsView.set(saved);
         this.integrationsForm.oAuthRedirectUri = saved.oAuthRedirectUri || '';
-        this.notify('Per-app routing settings saved.');
+        this.notify('social.admin.ok.routingSaved');
       },
-      error: err => this.notifyError('Failed to save integration settings', err)
+      error: err => this.notifyError('social.admin.err.saveIntegrations', err)
     });
   }
 
@@ -897,20 +884,20 @@ export class SocialAdminComponent implements OnInit {
   saveChannel(): void {
     this.analytics.saveChannel(this.channelForm).subscribe({
       next: () => {
-        this.notify('Channel saved to database.');
+        this.notify('social.admin.ok.channelSaved');
         this.resetChannelForm();
         this.analytics.getAdminChannels().subscribe(list => this.channels.set(list));
       },
-      error: err => this.notifyError('Failed to save channel', err)
+      error: err => this.notifyError('social.admin.err.saveChannel', err)
     });
   }
   removeChannel(id: string): void {
     this.analytics.deleteChannel(id).subscribe({
       next: () => {
         this.channels.update(list => list.filter(c => c.id !== id));
-        this.notify('Channel removed.');
+        this.notify('social.admin.ok.channelRemoved');
       },
-      error: err => this.notifyError('Failed to delete channel', err)
+      error: err => this.notifyError('social.admin.err.deleteChannel', err)
     });
   }
 
@@ -920,29 +907,29 @@ export class SocialAdminComponent implements OnInit {
   saveFunnel(): void {
     this.analytics.saveFunnel(this.funnelForm).subscribe({
       next: () => {
-        this.notify('Traffic funnel saved.');
+        this.notify('social.admin.ok.funnelSaved');
         this.resetFunnelForm();
         this.analytics.getAdminFunnels().subscribe(list => this.funnels.set(list));
       },
-      error: err => this.notifyError('Failed to save funnel', err)
+      error: err => this.notifyError('social.admin.err.saveFunnel', err)
     });
   }
   addConversion(id: string): void {
     this.analytics.recordConversion(id).subscribe({
       next: updated => {
         this.funnels.update(list => list.map(f => f.id === updated.id ? updated : f));
-        this.notify(`Recorded conversion on "${updated.title}"`);
+        this.notify('social.admin.ok.conversionRecorded', { title: updated.title });
       },
-      error: err => this.notifyError('Failed to update conversions', err)
+      error: err => this.notifyError('social.admin.err.updateConversions', err)
     });
   }
   removeFunnel(id: string): void {
     this.analytics.deleteFunnel(id).subscribe({
       next: () => {
         this.funnels.update(list => list.filter(f => f.id !== id));
-        this.notify('Funnel removed.');
+        this.notify('social.admin.ok.funnelRemoved');
       },
-      error: err => this.notifyError('Failed to delete funnel', err)
+      error: err => this.notifyError('social.admin.err.deleteFunnel', err)
     });
   }
 
@@ -952,20 +939,20 @@ export class SocialAdminComponent implements OnInit {
   saveSuggestion(): void {
     this.analytics.saveSuggestion(this.suggestionForm).subscribe({
       next: () => {
-        this.notify('Recommendation rule saved.');
+        this.notify('social.admin.ok.ruleSaved');
         this.resetSuggestionForm();
         this.analytics.getAdminSuggestions().subscribe(list => this.suggestions.set(list));
       },
-      error: err => this.notifyError('Failed to save recommendation rule', err)
+      error: err => this.notifyError('social.admin.err.saveRule', err)
     });
   }
   removeSuggestion(id: string): void {
     this.analytics.deleteSuggestion(id).subscribe({
       next: () => {
         this.suggestions.update(list => list.filter(s => s.id !== id));
-        this.notify('Rule removed.');
+        this.notify('social.admin.ok.ruleRemoved');
       },
-      error: err => this.notifyError('Failed to delete rule', err)
+      error: err => this.notifyError('social.admin.err.deleteRule', err)
     });
   }
   saveGrowthConfig(): void {
@@ -981,9 +968,9 @@ export class SocialAdminComponent implements OnInit {
     this.analytics.saveGrowthConfig(payload).subscribe({
       next: saved => {
         this.growthConfigForm = saved;
-        this.notify('Growth targets, upload windows & keywords updated.');
+        this.notify('social.admin.ok.growthSaved');
       },
-      error: err => this.notifyError('Failed to save growth config', err)
+      error: err => this.notifyError('social.admin.err.saveGrowth', err)
     });
   }
 
@@ -991,7 +978,7 @@ export class SocialAdminComponent implements OnInit {
   addNiche(): void {
     this.earningsForm.niches.push({
       id: 'n-' + Date.now(),
-      name: 'New Niche',
+      name: this.locale.t('social.admin.newNiche'),
       minRpmUsd: 1.5,
       maxRpmUsd: 5.0,
       suggestedRpmUsd: 3.0,
@@ -1002,7 +989,7 @@ export class SocialAdminComponent implements OnInit {
   addOpportunity(): void {
     this.earningsForm.opportunities.push({
       id: 'opp-' + Date.now(),
-      title: 'New Opportunity',
+      title: this.locale.t('social.admin.newOpportunity'),
       platform: 'All',
       impact: 'High',
       description: '',
@@ -1014,9 +1001,9 @@ export class SocialAdminComponent implements OnInit {
     this.analytics.saveEarningsConfig(this.earningsForm).subscribe({
       next: saved => {
         this.earningsForm = saved;
-        this.notify('Earnings benchmarks, niches & opportunities saved.');
+        this.notify('social.admin.ok.earningsSaved');
       },
-      error: err => this.notifyError('Failed to save earnings config', err)
+      error: err => this.notifyError('social.admin.err.saveEarnings', err)
     });
   }
 
@@ -1039,7 +1026,7 @@ export class SocialAdminComponent implements OnInit {
           forceLocale: state.localSettings.forceLocale
         };
       },
-      error: err => this.notifyError('Failed to load localization policy', err)
+      error: err => this.notifyError('social.admin.err.loadLocalization', err)
     });
   }
 
@@ -1067,11 +1054,11 @@ export class SocialAdminComponent implements OnInit {
       next: state => {
         this.locAdminState.set(state);
         this.locSaving.set(false);
-        this.notify('SocialPulse language & localization policy saved.');
+        this.notify('social.admin.ok.localizationSaved');
       },
       error: err => {
         this.locSaving.set(false);
-        this.notifyError('Failed to save localization policy', err);
+        this.notifyError('social.admin.err.saveLocalization', err);
       }
     });
   }
@@ -1081,9 +1068,9 @@ export class SocialAdminComponent implements OnInit {
       next: saved => {
         this.siteForm = { ...saved };
         this.adsForm = { ...this.emptyAds(), ...(saved.ads || {}) };
-        this.notify('SocialPulse site & monetization configuration saved.');
+        this.notify('social.admin.ok.siteSaved');
       },
-      error: err => this.notifyError('Failed to save site config', err)
+      error: err => this.notifyError('social.admin.err.saveSite', err)
     });
   }
 
@@ -1095,22 +1082,33 @@ export class SocialAdminComponent implements OnInit {
       inFeedAdSlotId: '',
       sidebarAdSlotId: '',
       footerAdSlotId: '',
-      adLabel: 'Advertisement',
+      // Left empty so the public site shows the localized default (Advertisement / Featured / Learn More).
+      adLabel: '',
       sponsorBannerEnabled: false,
-      sponsorBadge: 'Featured',
+      sponsorBadge: '',
       sponsorTitle: '',
       sponsorDescription: '',
-      sponsorCtaText: 'Learn More',
+      sponsorCtaText: '',
       sponsorUrl: ''
     };
   }
 
-  private notify(message: string): void {
-    this.feedback.set({ message, isError: false });
+  /** `key` is a translation key, or an API message that is shown as-is. */
+  private notify(key: string, params?: TranslationParams): void {
+    this.feedback.set({ key, params, isError: false });
   }
-  private notifyError(prefix: string, err: { status?: number }): void {
-    const code = err?.status ? ` (HTTP ${err.status})` : '';
-    this.feedback.set({ message: `${prefix}${code}`, isError: true });
+  private notifyError(key: string, err: { status?: number }): void {
+    this.feedback.set({ key, code: err?.status || undefined, isError: true });
+  }
+
+  /** Localized label for High/Medium/Low impact codes (unknown values shown as stored). */
+  impactLabel(impact: string): string {
+    switch (impact) {
+      case 'High': return this.locale.t('social.admin.impactHigh');
+      case 'Medium': return this.locale.t('social.admin.impactMedium');
+      case 'Low': return this.locale.t('social.admin.impactLow');
+      default: return impact;
+    }
   }
 
   private emptyChannel(): ChannelMetrics {
@@ -1119,7 +1117,7 @@ export class SocialAdminComponent implements OnInit {
       channelName: '',
       channelHandle: '',
       platform: 'YouTube' as SocialPlatform,
-      niche: 'AI & Dev',
+      niche: this.locale.t('social.admin.nicheDefault'),
       followersOrSubscribers: 0,
       totalViewsLast30Days: 0,
       engagementRatePercentage: 0,
@@ -1138,7 +1136,7 @@ export class SocialAdminComponent implements OnInit {
     return {
       id: '',
       title: '',
-      sourcePlatform: 'YouTube Description',
+      sourcePlatform: this.locale.t('social.admin.sourcePlaceholder'),
       destinationUrl: this.ecosystem.websites()[0]?.url || '',
       trackingSlug: '',
       totalClicks: 0,
@@ -1151,12 +1149,12 @@ export class SocialAdminComponent implements OnInit {
   private emptySuggestion(): GrowthSuggestion {
     return {
       id: '',
-      category: 'Retention & Drop-off Fix',
+      category: this.locale.t('social.admin.categoryPlaceholder'),
       title: '',
       description: '',
       impact: 'High',
       actionItem: '',
-      estimatedGain: '+15% Retention',
+      estimatedGain: this.locale.t('social.admin.gainDefault'),
       applicablePlatform: 'YouTube'
     };
   }

@@ -3,6 +3,7 @@ import { Component, OnInit, inject, signal } from '@angular/core';
 import { ActivatedRoute, Router, RouterLink } from '@angular/router';
 import { AnalyticsService } from '../../core/services/analytics.service';
 import { AuthService } from '../../core/services/auth.service';
+import { LocaleService } from '../../core/services/locale.service';
 
 @Component({
   selector: 'app-youtube-callback',
@@ -13,29 +14,29 @@ import { AuthService } from '../../core/services/auth.service';
       <div class="callback-card" role="status" aria-live="polite" [attr.aria-busy]="status() === 'working'">
         @if (status() === 'working') {
           <div class="spinner" aria-hidden="true"></div>
-          <h2>Connecting your YouTube channel...</h2>
-          <p>Exchanging secure OAuth tokens and syncing your channel analytics.</p>
+          <h2>{{ locale.t('social.callback.working.title') }}</h2>
+          <p>{{ locale.t('social.callback.working.body') }}</p>
         } @else if (status() === 'auth-required') {
           <div class="icon" aria-hidden="true">🔐</div>
-          <h2>Sign in to finish linking YouTube</h2>
-          <p>Your OAuth authorization returned cleanly, but your session is signed out. Sign in with SSO and restart YouTube Connect.</p>
+          <h2>{{ locale.t('social.callback.auth.title') }}</h2>
+          <p>{{ locale.t('social.callback.auth.body') }}</p>
           <div class="actions">
-            <button type="button" class="btn-primary" (click)="auth.loginRedirect()">Sign in with SSO</button>
-            <a routerLink="/dashboard" class="btn-secondary">Back to Dashboard</a>
+            <button type="button" class="btn-primary" (click)="auth.loginRedirect()">{{ locale.t('social.header.signIn') }}</button>
+            <a routerLink="/dashboard" class="btn-secondary">{{ locale.t('social.callback.backToDashboard') }}</a>
           </div>
         } @else if (status() === 'error') {
           <div class="icon" aria-hidden="true">⚠️</div>
-          <h2>YouTube Connection Failed</h2>
-          <p class="err-msg" role="alert">{{ message() }}</p>
+          <h2>{{ locale.t('social.callback.failed.title') }}</h2>
+          <p class="err-msg" role="alert">{{ locale.t(message(), messageParams()) }}</p>
           <div class="actions">
-            <a routerLink="/dashboard" class="btn-primary">Return to Dashboard</a>
+            <a routerLink="/dashboard" class="btn-primary">{{ locale.t('social.callback.returnToDashboard') }}</a>
           </div>
         } @else {
           <div class="icon" aria-hidden="true">✅</div>
-          <h2>Connected {{ channelTitle() }}</h2>
-          <p>{{ message() }}</p>
+          <h2>{{ locale.t('social.callback.connected', { channel: channelTitle() }) }}</h2>
+          <p>{{ locale.t(message()) }}</p>
           <div class="actions">
-            <a [routerLink]="returnPath()" class="btn-primary">Open Dashboard Now</a>
+            <a [routerLink]="returnPath()" class="btn-primary">{{ locale.t('social.callback.openDashboard') }}</a>
           </div>
         }
       </div>
@@ -88,9 +89,12 @@ export class YouTubeCallbackComponent implements OnInit {
   private readonly router = inject(Router);
   private readonly analytics = inject(AnalyticsService);
   readonly auth = inject(AuthService);
+  readonly locale = inject(LocaleService);
 
   readonly status = signal<'working' | 'success' | 'error' | 'auth-required'>('working');
+  /** Translation key, or an API message shown as-is. */
   readonly message = signal('');
+  readonly messageParams = signal<Record<string, string>>({});
   readonly channelTitle = signal('');
   readonly returnPath = signal('/dashboard');
 
@@ -102,13 +106,14 @@ export class YouTubeCallbackComponent implements OnInit {
 
     if (error) {
       this.status.set('error');
-      this.message.set(`Google returned error: ${error}`);
+      this.message.set('social.callback.googleError');
+      this.messageParams.set({ error });
       return;
     }
 
     if (!code || !state) {
       this.status.set('error');
-      this.message.set('Missing authorization code or OAuth state parameter.');
+      this.message.set('social.callback.missingCode');
       return;
     }
 
@@ -121,14 +126,14 @@ export class YouTubeCallbackComponent implements OnInit {
       next: (res) => {
         this.status.set('success');
         this.channelTitle.set(res.connection.channelTitle);
-        this.message.set('Your YouTube metrics are synced to your private workspace.');
+        this.message.set('social.callback.synced');
         const target = res.returnPath && res.returnPath.startsWith('/') ? res.returnPath : '/dashboard';
         this.returnPath.set(target);
         setTimeout(() => void this.router.navigateByUrl(target), 1200);
       },
       error: (err) => {
         this.status.set('error');
-        this.message.set(err?.error?.message || 'Unable to complete YouTube OAuth exchange. Please try again.');
+        this.message.set(err?.error?.message || 'social.callback.exchangeFailed');
       }
     });
   }

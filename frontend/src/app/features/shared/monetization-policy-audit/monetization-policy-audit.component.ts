@@ -17,23 +17,23 @@ const POLICY_URL = 'https://support.google.com/youtube/answer/1311392?hl=en';
       <section class="policy-card" aria-labelledby="policy-audit-title">
         <div class="policy-head">
           <div>
-            <span class="policy-kicker">YouTube Channel Monetization &amp; Recommendation Compliance</span>
-            <h3 id="policy-audit-title"><span aria-hidden="true">🛡️</span> Monetization &amp; Originality Policy Audit</h3>
+            <span class="policy-kicker">{{ locale.t('social.policy.kicker') }}</span>
+            <h3 id="policy-audit-title"><span aria-hidden="true">🛡️</span> {{ locale.t('social.policy.title') }}</h3>
             <p class="policy-summary">{{ a.summaryNote }}</p>
           </div>
           <div class="policy-actions">
             <span class="policy-score" [attr.data-status]="a.overallStatus.toLowerCase()">
-              {{ a.scoreOutOf100 }}/100 · {{ statusLabel(a.overallStatus) }}
+              {{ locale.num(a.scoreOutOf100) }}/{{ locale.num(100) }} · {{ statusLabel(a.overallStatus) }}
             </span>
             <a [href]="a.policyUrl || defaultPolicyUrl" target="_blank" rel="noopener noreferrer" class="policy-btn primary">
-              Official YPP Rules (answer/1311392) <span aria-hidden="true">↗</span><span class="sr-only">(opens in a new tab)</span>
+              {{ locale.t('social.policy.officialRules') }} <span aria-hidden="true">↗</span><span class="sr-only">{{ locale.t('social.common.opensNewTab') }}</span>
             </a>
             <a href="https://studio.youtube.com" target="_blank" rel="noopener noreferrer" class="policy-btn">
-              YouTube Studio <span aria-hidden="true">↗</span><span class="sr-only">(opens in a new tab)</span>
+              {{ locale.t('social.policy.studio') }} <span aria-hidden="true">↗</span><span class="sr-only">{{ locale.t('social.common.opensNewTab') }}</span>
             </a>
             @if (fullAdvisorHandle()) {
               <a routerLink="/advisor" [queryParams]="{ handle: fullAdvisorHandle(), platform: 'YouTube' }" class="policy-btn">
-                Open Advisor Studio →
+                {{ locale.t('social.policy.openAdvisor') }} <span aria-hidden="true">→</span>
               </a>
             }
           </div>
@@ -44,7 +44,7 @@ const POLICY_URL = 'https://support.google.com/youtube/answer/1311392?hl=en';
           <p>{{ locale.t('social.seedWarning.body') }}</p>
         </div>
 
-        <div class="chip-filters" role="group" aria-label="Filter policy checks">
+        <div class="chip-filters" role="group" [attr.aria-label]="locale.t('social.policy.filterAria')">
           @for (f of filters; track f.key) {
             <button
               type="button"
@@ -52,11 +52,11 @@ const POLICY_URL = 'https://support.google.com/youtube/answer/1311392?hl=en';
               [attr.aria-pressed]="filter() === f.key"
               aria-controls="policy-audit-grid"
               (click)="filter.set(f.key)">
-              @if (f.icon) { <span aria-hidden="true">{{ f.icon }}</span> }<span>{{ f.label }} ({{ countFor(f.key) }})</span>
+              @if (f.icon) { <span aria-hidden="true">{{ f.icon }}</span> }<span>{{ locale.t(f.label) }} ({{ locale.num(countFor(f.key)) }})</span>
             </button>
           }
         </div>
-        <p class="sr-only" aria-live="polite">Showing {{ visibleItems().length }} of {{ a.items.length }} policy checks.</p>
+        <p class="sr-only" aria-live="polite">{{ locale.t('social.policy.showing', { visible: locale.num(visibleItems().length), total: locale.num(a.items.length) }) }}</p>
 
         <div class="policy-grid" id="policy-audit-grid">
           @for (item of visibleItems(); track item.id) {
@@ -79,9 +79,9 @@ const POLICY_URL = 'https://support.google.com/youtube/answer/1311392?hl=en';
             </article>
           } @empty {
             <div class="inline-empty">
-              <p>No checks match this filter.</p>
+              <p>{{ locale.t('social.policy.noMatch') }}</p>
               @if (filter() !== 'all') {
-                <button type="button" class="policy-btn" (click)="filter.set('all')">Show all checks</button>
+                <button type="button" class="policy-btn" (click)="filter.set('all')">{{ locale.t('social.policy.showAll') }}</button>
               }
             </div>
           }
@@ -165,10 +165,10 @@ export class MonetizationPolicyAuditComponent {
   readonly defaultPolicyUrl = POLICY_URL;
   readonly filter = signal<VerdictFilter>('all');
   readonly filters: readonly { key: VerdictFilter; icon: string; label: string }[] = [
-    { key: 'all', icon: '', label: 'All checks' },
-    { key: 'wrong', icon: '⚠️', label: 'Needs Fixing' },
-    { key: 'good', icon: '✅', label: 'Doing Good' },
-    { key: 'verify', icon: '📱', label: 'Verify Mobile / Studio' },
+    { key: 'all', icon: '', label: 'social.policy.filterAll' },
+    { key: 'wrong', icon: '⚠️', label: 'social.policy.filterWrong' },
+    { key: 'good', icon: '✅', label: 'social.policy.filterGood' },
+    { key: 'verify', icon: '📱', label: 'social.policy.filterVerify' },
   ];
 
   readonly counts = computed(() => {
@@ -193,9 +193,9 @@ export class MonetizationPolicyAuditComponent {
 
   statusLabel(status: string): string {
     switch (status) {
-      case 'Strong': return 'Policy Strong';
-      case 'AtRisk': return 'Action Required';
-      default: return 'Needs Attention';
+      case 'Strong': return this.locale.t('social.policy.status.strong');
+      case 'AtRisk': return this.locale.t('social.policy.status.atRisk');
+      default: return this.locale.t('social.policy.status.attention');
     }
   }
 
@@ -209,9 +209,9 @@ export class MonetizationPolicyAuditComponent {
 
   verdictLabel(v: string): string {
     switch (v) {
-      case 'good': return 'Doing Good';
-      case 'wrong': return 'Needs Fixing';
-      default: return 'Verify Manually';
+      case 'good': return this.locale.t('social.policy.verdict.good');
+      case 'wrong': return this.locale.t('social.policy.verdict.wrong');
+      default: return this.locale.t('social.policy.verdict.verify');
     }
   }
 }

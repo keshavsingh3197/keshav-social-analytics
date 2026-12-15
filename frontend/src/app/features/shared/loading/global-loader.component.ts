@@ -1,6 +1,7 @@
 import { Component, effect, inject, signal } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { LoadingService } from '../../../core/services/loading.service';
+import { LocaleService } from '../../../core/services/locale.service';
 
 @Component({
   selector: 'app-global-loader',
@@ -8,15 +9,15 @@ import { LoadingService } from '../../../core/services/loading.service';
   imports: [CommonModule],
   template: `
     @if (loading.active()) {
-      <div class="global-progress" role="progressbar" aria-label="Loading analytics data">
+      <div class="global-progress" role="progressbar" [attr.aria-label]="locale.t('social.loader.progressAria')">
         <div class="global-progress-track"></div>
       </div>
     }
     @if (loading.active() && loading.slow() && !dismissed()) {
       <div class="wakeup-toast" role="status" aria-live="polite">
         <span class="toast-spinner" aria-hidden="true"></span>
-        <span>Waking up SocialPulse backend &amp; loading live metrics…</span>
-        <button type="button" class="toast-close" aria-label="Dismiss" (click)="dismissed.set(true)">✕</button>
+        <span>{{ locale.t('social.loader.wakingUp') }}</span>
+        <button type="button" class="toast-close" [attr.aria-label]="locale.t('social.common.dismiss')" (click)="dismissed.set(true)">✕</button>
       </div>
     }
   `,
@@ -90,6 +91,7 @@ import { LoadingService } from '../../../core/services/loading.service';
 })
 export class GlobalLoaderComponent {
   readonly loading = inject(LoadingService);
+  readonly locale = inject(LocaleService);
   readonly dismissed = signal(false);
 
   constructor() {

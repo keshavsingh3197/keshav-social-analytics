@@ -6,6 +6,7 @@ import { Subject, Subscription, debounceTime, distinctUntilChanged, of, switchMa
 import { ChannelMetrics, ChannelSearchCandidate, SocialPlatform } from '../../../core/models/analytics.models';
 import { AnalyticsService } from '../../../core/services/analytics.service';
 import { AuthService } from '../../../core/services/auth.service';
+import { LocaleService } from '../../../core/services/locale.service';
 import { MonetizationPolicyAuditComponent } from '../monetization-policy-audit/monetization-policy-audit.component';
 import { StudioSettingsAuditComponent } from '../studio-settings-audit/studio-settings-audit.component';
 
@@ -17,14 +18,14 @@ import { StudioSettingsAuditComponent } from '../studio-settings-audit/studio-se
     <section class="analyzer-card">
       <div class="section-header">
         <div>
-          <h2>🔍 Instant Channel Search &amp; Live Analyzer</h2>
-          <span class="section-sub">Type any channel name, &#64;handle, UC... ID, or URL to inspect live metrics, recent uploads, RPM earnings &amp; growth actions</span>
+          <h2><span aria-hidden="true">🔍</span> {{ locale.t('social.analyzer.title') }}</h2>
+          <span class="section-sub">{{ locale.t('social.analyzer.sub') }}</span>
         </div>
-        <span class="section-tag">Live Public Lookup</span>
+        <span class="section-tag">{{ locale.t('social.analyzer.tag') }}</span>
       </div>
 
       <form class="analyzer-form" (ngSubmit)="analyzeChannel()">
-        <select [(ngModel)]="lookupPlatform" name="lookupPlatform" class="form-select" aria-label="Platform">
+        <select [(ngModel)]="lookupPlatform" name="lookupPlatform" class="form-select" [attr.aria-label]="locale.t('social.analyzer.platformAria')">
           <option value="YouTube">▶ YouTube</option>
           <option value="Instagram">📸 Instagram</option>
           <option value="Facebook">👥 Facebook</option>
@@ -38,13 +39,13 @@ import { StudioSettingsAuditComponent } from '../studio-settings-audit/studio-se
             type="text"
             [(ngModel)]="lookupQuery"
             name="lookupQuery"
-            aria-label="Channel name, handle or URL"
+            [attr.aria-label]="locale.t('social.analyzer.queryAria')"
             (ngModelChange)="onSearchInput($event)"
-            placeholder="Search YouTube channel name or paste @handle / URL (e.g. @veritasium)"
+            [placeholder]="locale.t('social.analyzer.queryPlaceholder')"
             class="form-input"
             autocomplete="off" />
           @if (searchingCandidates()) {
-            <span class="input-spinner" role="status">Searching...</span>
+            <span class="input-spinner" role="status">{{ locale.t('social.analyzer.searching') }}</span>
           }
 
           @if (searchCandidates().length > 0) {
@@ -58,9 +59,9 @@ import { StudioSettingsAuditComponent } from '../studio-settings-audit/studio-se
                   }
                   <div class="cand-info">
                     <strong>{{ cand.channelName }}</strong>
-                    <span>{{ cand.channelHandle || cand.externalChannelId }} • {{ cand.followersOrSubscribers | number }} subs</span>
+                    <span>{{ cand.channelHandle || cand.externalChannelId }} • {{ locale.t('social.analyzer.subs', { count: locale.num(cand.followersOrSubscribers) }) }}</span>
                   </div>
-                  <span class="cand-cta">Analyze -></span>
+                  <span class="cand-cta">{{ locale.t('social.analyzer.analyzeCta') }} <span aria-hidden="true">→</span></span>
                 </button>
               }
             </div>
@@ -71,17 +72,17 @@ import { StudioSettingsAuditComponent } from '../studio-settings-audit/studio-se
           type="text"
           [(ngModel)]="lookupNiche"
           name="lookupNiche"
-          aria-label="Niche (optional)"
-          placeholder="Optional niche (e.g. Tech, Finance)"
+          [attr.aria-label]="locale.t('social.analyzer.nicheAria')"
+          [placeholder]="locale.t('social.analyzer.nichePlaceholder')"
           class="form-input niche-input" />
 
         <button type="submit" class="btn-analyze" [disabled]="analyzing() || !lookupQuery.trim()">
-          @if (analyzing()) { <span class="btn-spin" aria-hidden="true"></span>Analyzing... } @else { ⚡ Analyze Live }
+          @if (analyzing()) { <span class="btn-spin" aria-hidden="true"></span>{{ locale.t('social.analyzer.analyzing') }} } @else { <span aria-hidden="true">⚡</span> {{ locale.t('social.analyzer.analyzeLive') }} }
         </button>
       </form>
 
       @if (lookupError()) {
-        <div class="inline-error">{{ lookupError() }}</div>
+        <div class="inline-error" role="alert">{{ locale.t(lookupError()) }}</div>
       }
 
       @if (lookupResult(); as res) {
@@ -96,12 +97,12 @@ import { StudioSettingsAuditComponent } from '../studio-settings-audit/studio-se
               <div class="channel-identity">
                 <div class="title-row">
                   @if (res.channel.channelUrl) {
-                    <a [href]="res.channel.channelUrl" target="_blank" rel="noopener" class="ch-link">{{ res.channel.channelName }} ↗</a>
+                    <a [href]="res.channel.channelUrl" target="_blank" rel="noopener" class="ch-link">{{ res.channel.channelName }} <span aria-hidden="true">↗</span><span class="sr-only">{{ locale.t('social.common.opensNewTab') }}</span></a>
                   } @else {
                     <strong class="ch-link">{{ res.channel.channelName }}</strong>
                   }
                   <span class="source-pill" [class.live]="res.resolvedLive">
-                    {{ res.resolvedLive ? '● LIVE' : 'PROFILE' }} • {{ res.channel.dataSource }}
+                    {{ res.resolvedLive ? '● ' + locale.t('social.analyzer.live') : locale.t('social.analyzer.profile') }} • {{ res.channel.dataSource }}
                   </span>
                 </div>
                 <span class="channel-handle">{{ res.channel.channelHandle }} • {{ res.channel.platform }} • {{ res.channel.niche }}</span>
@@ -110,47 +111,47 @@ import { StudioSettingsAuditComponent } from '../studio-settings-audit/studio-se
             </div>
 
             <div class="lookup-actions">
-              <a routerLink="/earnings" class="btn-mini primary">💰 Open in Calculator</a>
+              <a routerLink="/earnings" class="btn-mini primary"><span aria-hidden="true">💰</span> {{ locale.t('social.analyzer.openCalculator') }}</a>
               <a
                 routerLink="/advisor"
                 [queryParams]="{ handle: res.channel.channelHandle || res.channel.channelName, platform: res.channel.platform }"
-                class="btn-mini">🚀 Full Growth Audit</a>
+                class="btn-mini"><span aria-hidden="true">🚀</span> {{ locale.t('social.analyzer.fullAudit') }}</a>
               @if (auth.isAuthenticated()) {
                 <button type="button" class="btn-mini save" (click)="saveAnalyzedChannel()" [disabled]="savingChannel()">
-                  @if (savingChannel()) { <span class="btn-spin" aria-hidden="true"></span>Saving... } @else { + Save to My Channels }
+                  @if (savingChannel()) { <span class="btn-spin" aria-hidden="true"></span>{{ locale.t('social.analyzer.saving') }} } @else { {{ locale.t('social.analyzer.save') }} }
                 </button>
               } @else {
-                <button type="button" class="btn-mini" (click)="auth.loginRedirect()">🔐 Sign in to Save</button>
+                <button type="button" class="btn-mini" (click)="auth.loginRedirect()"><span aria-hidden="true">🔐</span> {{ locale.t('social.analyzer.signInToSave') }}</button>
               }
             </div>
           </div>
 
           <div class="lookup-metrics-grid">
             <div class="mini-kpi">
-              <span>Subscribers / Followers</span>
-              <strong>{{ res.channel.followersOrSubscribers | number }}</strong>
+              <span>{{ locale.t('social.analyzer.kpiSubs') }}</span>
+              <strong>{{ locale.num(res.channel.followersOrSubscribers) }}</strong>
             </div>
             <div class="mini-kpi">
-              <span>Est. 30-Day Views</span>
-              <strong>{{ res.channel.totalViewsLast30Days | number }}</strong>
+              <span>{{ locale.t('social.analyzer.kpiViews') }}</span>
+              <strong>{{ locale.num(res.channel.totalViewsLast30Days) }}</strong>
             </div>
             <div class="mini-kpi">
-              <span>Engagement Rate</span>
-              <strong>{{ res.channel.engagementRatePercentage }}%</strong>
+              <span>{{ locale.t('social.analyzer.kpiEngagement') }}</span>
+              <strong>{{ locale.num(res.channel.engagementRatePercentage, 2) }}%</strong>
             </div>
             <div class="mini-kpi">
-              <span>Est. Monthly Revenue</span>
-              <strong class="green">\${{ res.earnings.totalEstimatedMonthlyRevenue | number:'1.0-0' }} (\${{ res.channel.rpmUsd }} RPM)</strong>
+              <span>{{ locale.t('social.analyzer.kpiRevenue') }}</span>
+              <strong class="green">{{ locale.t('social.analyzer.revenueValue', { amount: locale.usd(res.earnings.totalEstimatedMonthlyRevenue, 0), rpm: locale.usd(res.channel.rpmUsd, 2) }) }}</strong>
             </div>
             <div class="mini-kpi">
-              <span>Growth Health Score</span>
-              <strong>{{ res.audit.healthScoreOutOf100 }} / 100</strong>
+              <span>{{ locale.t('social.analyzer.kpiHealth') }}</span>
+              <strong>{{ locale.num(res.audit.healthScoreOutOf100) }} / {{ locale.num(100) }}</strong>
             </div>
           </div>
 
           @if (res.autoInsights.length > 0) {
             <div class="insights-box">
-              <strong>✨ Automated Creator Intelligence</strong>
+              <strong><span aria-hidden="true">✨</span> {{ locale.t('social.analyzer.insights') }}</strong>
               <ul>
                 @for (tip of res.autoInsights; track tip) {
                   <li>{{ tip }}</li>
@@ -180,7 +181,7 @@ import { StudioSettingsAuditComponent } from '../studio-settings-audit/studio-se
                   }
                   <div>
                     <strong>{{ v.title }}</strong>
-                    <span>{{ v.views | number }} views • {{ v.publishedAt | date:'mediumDate' }}</span>
+                    <span>{{ locale.t('social.analyzer.videoMeta', { views: locale.num(v.views), date: locale.date(v.publishedAt) }) }}</span>
                   </div>
                 </a>
               }
@@ -286,6 +287,7 @@ import { StudioSettingsAuditComponent } from '../studio-settings-audit/studio-se
 export class ChannelAnalyzerComponent implements OnInit, OnDestroy {
   readonly analytics = inject(AnalyticsService);
   readonly auth = inject(AuthService);
+  readonly locale = inject(LocaleService);
   readonly channelSaved = output<ChannelMetrics>();
 
   private readonly searchTerms$ = new Subject<string>();
@@ -299,6 +301,7 @@ export class ChannelAnalyzerComponent implements OnInit, OnDestroy {
   readonly searchingCandidates = signal(false);
   readonly analyzing = signal(false);
   readonly savingChannel = signal(false);
+  /** Translation key, or an API message shown as-is. */
   readonly lookupError = signal('');
   readonly lookupResult = this.analytics.activeLookup;
 
@@ -352,7 +355,7 @@ export class ChannelAnalyzerComponent implements OnInit, OnDestroy {
       next: () => this.analyzing.set(false),
       error: (err) => {
         this.analyzing.set(false);
-        this.lookupError.set(err?.error?.message || 'Unable to analyze this channel handle right now.');
+        this.lookupError.set(err?.error?.message || 'social.analyzer.lookupFailed');
       }
     });
   }
@@ -375,12 +378,11 @@ export class ChannelAnalyzerComponent implements OnInit, OnDestroy {
         this.savingChannel.set(false);
         if (err?.status === 401) {
           this.lookupError.set(
-            err?.error?.message ||
-            'Session could not be verified by the API (HTTP 401). Sign out and back in via SSO, or check that Jwt__SigningKey on social-analytics-api matches admin-api.'
+            err?.error?.message || 'social.common.session401'
           );
           return;
         }
-        this.lookupError.set(err?.error?.message || 'Could not save channel to your workspace.');
+        this.lookupError.set(err?.error?.message || 'social.analyzer.saveFailed');
       }
     });
   }

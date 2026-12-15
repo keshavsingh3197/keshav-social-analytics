@@ -5,7 +5,7 @@ import { ActivatedRoute, Router, RouterModule } from '@angular/router';
 import { AnalyticsService } from '../../core/services/analytics.service';
 import { AuthService } from '../../core/services/auth.service';
 import { EcosystemConfigService } from '../../core/services/ecosystem-config.service';
-import { LocaleService } from '../../core/services/locale.service';
+import { LocaleService, TranslationParams } from '../../core/services/locale.service';
 import { AdSlotComponent } from '../shared/ad-slot/ad-slot.component';
 import { LoadingStateComponent } from '../shared/loading/loading-state.component';
 import { MonetizationPolicyAuditComponent } from '../shared/monetization-policy-audit/monetization-policy-audit.component';
@@ -29,43 +29,40 @@ import {
         <div class="header-top">
           <div>
             <h1>{{ locale.t('social.advisor.title') }}</h1>
-            <p>
-              Deep-audit any YouTube or social channel: spot exact algorithmic & monetization issues,
-              optimize video titles & descriptions live, and copy custom AI prompts pre-loaded with your metrics.
-            </p>
+            <p>{{ locale.t('social.advisor.intro') }}</p>
           </div>
           @if (auditResult(); as audit) {
             <div class="header-cta-group">
               @if (auth.isAuthenticated() && audit.snapshot) {
                 <button type="button" class="btn-outline" (click)="saveCurrentToWorkspace()" [disabled]="savingChannel()">
-                  @if (savingChannel()) { <span class="btn-spin" aria-hidden="true"></span>Saving... } @else { + Save to My Channels }
+                  @if (savingChannel()) { <span class="btn-spin" aria-hidden="true"></span>{{ locale.t('social.advisor.saving') }} } @else { {{ locale.t('social.advisor.save') }} }
                 </button>
               }
-              <a routerLink="/funnel" class="btn-outline">🔗 Build Funnel Link</a>
+              <a routerLink="/funnel" class="btn-outline"><span aria-hidden="true">🔗</span> {{ locale.t('social.advisor.buildFunnel') }}</a>
               @if (studioPortalUrl(); as studioUrl) {
-                <a [href]="studioUrl + '/automation'" target="_blank" rel="noopener noreferrer" class="btn-outline"><span aria-hidden="true">⚡</span> Auto-Post Studio <span aria-hidden="true">→</span><span class="sr-only">(opens in a new tab)</span></a>
+                <a [href]="studioUrl + '/automation'" target="_blank" rel="noopener noreferrer" class="btn-outline"><span aria-hidden="true">⚡</span> {{ locale.t('social.advisor.autoPost') }} <span aria-hidden="true">→</span><span class="sr-only">{{ locale.t('social.common.opensNewTab') }}</span></a>
               }
             </div>
           }
         </div>
         @if (statusBanner()) {
           <div class="status-banner" [class.error]="statusIsError()" [attr.role]="statusIsError() ? 'alert' : 'status'">
-            <span>{{ statusBanner() }}</span>
-            <button type="button" class="banner-close" (click)="statusBanner.set('')" aria-label="Dismiss message">×</button>
+            <span>{{ locale.t(statusBanner(), statusParams()) }}</span>
+            <button type="button" class="banner-close" (click)="statusBanner.set('')" [attr.aria-label]="locale.t('social.common.dismissMessage')">×</button>
           </div>
         }
       </div>
 
-      <p class="sr-only" aria-live="polite">{{ copyAnnouncement() }}</p>
+      <p class="sr-only" aria-live="polite">{{ copyAnnouncement() ? locale.t(copyAnnouncement()) : '' }}</p>
 
       <!-- Channel Search / Selection Bar -->
       <div class="search-bar-card">
         <div class="input-wrap">
-          <label for="advisor-handle">Select Connected Channel or Audit Any Public &#64;Handle / Channel Name</label>
+          <label for="advisor-handle">{{ locale.t('social.advisor.selectLabel') }}</label>
           <div class="input-action-row">
             @if (channels().length > 0) {
-              <select (change)="selectConnectedChannel($event)" class="form-select" aria-label="Connected workspace channel">
-                <option value="">-- Connected Workspace Channels --</option>
+              <select (change)="selectConnectedChannel($event)" class="form-select" [attr.aria-label]="locale.t('social.advisor.connectedAria')">
+                <option value="">{{ locale.t('social.advisor.connectedPlaceholder') }}</option>
                 @for (ch of channels(); track ch.id) {
                   <option [value]="ch.id" [selected]="ch.channelHandle.toLowerCase() === selectedHandle().toLowerCase()">
                     {{ ch.channelName }} ({{ ch.platform }})
@@ -80,9 +77,9 @@ import {
               [ngModel]="selectedHandle()"
               (ngModelChange)="selectedHandle.set($event)"
               (keyup.enter)="runAudit(true)"
-              placeholder="@omkarshivbhakti or channel URL"
+              [placeholder]="locale.t('social.advisor.handlePlaceholder')"
               class="form-input" />
-            <select [ngModel]="selectedPlatform()" (ngModelChange)="selectedPlatform.set($event)" class="form-select" aria-label="Platform">
+            <select [ngModel]="selectedPlatform()" (ngModelChange)="selectedPlatform.set($event)" class="form-select" [attr.aria-label]="locale.t('social.advisor.platformAria')">
               <option value="YouTube">YouTube</option>
               <option value="Instagram">Instagram</option>
               <option value="Facebook">Facebook</option>
@@ -90,7 +87,7 @@ import {
               <option value="LinkedIn">LinkedIn</option>
             </select>
             <button type="button" (click)="runAudit(true)" [disabled]="auditing()" class="btn-audit">
-              @if (auditing()) { <span class="btn-spin" aria-hidden="true"></span>Auditing Live... } @else { 🔍 Run Growth Audit }
+              @if (auditing()) { <span class="btn-spin" aria-hidden="true"></span>{{ locale.t('social.advisor.auditing') }} } @else { <span aria-hidden="true">🔍</span> {{ locale.t('social.advisor.runAudit') }} }
             </button>
           </div>
         </div>
@@ -99,8 +96,8 @@ import {
       @if (!auditResult()) {
         <app-loading-state
           variant="audit"
-          label="Analyzing channel performance &amp; generating growth plan…"
-          errorTitle="Couldn't load the growth audit"
+          label="social.advisor.loading"
+          errorTitle="social.advisor.loadError"
           [error]="loadError() || null"
           (retry)="retryInitialAudit()" />
       }
@@ -110,23 +107,23 @@ import {
         <div class="audit-hero-card">
           <div class="hero-main-row">
             <div class="score-circle" [attr.data-grade]="audit.overallGrade || 'B'">
-              <span class="score-val">{{ audit.healthScoreOutOf100 }}</span>
-              <span class="score-max">/ 100 • {{ audit.overallGrade || healthLabel(audit.healthScoreOutOf100) }}</span>
+              <span class="score-val">{{ locale.num(audit.healthScoreOutOf100) }}</span>
+              <span class="score-max">/ {{ locale.num(100) }} • {{ audit.overallGrade || healthLabel(audit.healthScoreOutOf100) }}</span>
             </div>
             <div class="audit-summary-text">
               <div class="title-pills">
-                <h2>{{ audit.snapshot?.channelName || audit.channelHandle || 'Channel Benchmark' }}</h2>
+                <h2>{{ audit.snapshot?.channelName || audit.channelHandle || locale.t('social.advisor.benchmark') }}</h2>
                 @if (audit.snapshot) {
-                  <span class="badge-pill live">{{ audit.snapshot.isVerifiedLive ? '● LIVE DATA' : 'PROFILE' }} • {{ audit.snapshot.dataSource }}</span>
+                  <span class="badge-pill live">{{ audit.snapshot.isVerifiedLive ? '● ' + locale.t('social.advisor.liveData') : locale.t('social.advisor.profile') }} • {{ audit.snapshot.dataSource }}</span>
                   <span class="badge-pill niche">{{ audit.snapshot.niche }}</span>
                 }
               </div>
               <p class="exec-summary">
-                {{ audit.executiveSummary || ('Audit for ' + audit.channelHandle + ' computed against engagement and retention targets.') }}
+                {{ audit.executiveSummary || locale.t('social.advisor.auditFallback', { handle: audit.channelHandle || locale.t('social.advisor.benchmark') }) }}
               </p>
               @if (audit.snapshot?.channelUrl) {
                 <a [href]="audit.snapshot!.channelUrl" target="_blank" rel="noopener noreferrer" class="ext-link">
-                  Open Channel on {{ audit.snapshot!.platform }} <span aria-hidden="true">↗</span><span class="sr-only">(opens in a new tab)</span>
+                  {{ locale.t('social.advisor.openOn', { platform: audit.snapshot!.platform }) }} <span aria-hidden="true">↗</span><span class="sr-only">{{ locale.t('social.common.opensNewTab') }}</span>
                 </a>
               }
             </div>
@@ -135,28 +132,28 @@ import {
           @if (audit.snapshot; as snap) {
             <div class="snapshot-kpi-strip">
               <div class="kpi-tile">
-                <span>Subscribers</span>
-                <strong>{{ snap.followersOrSubscribers > 0 ? (snap.followersOrSubscribers | number) : 'Hidden / 0' }}</strong>
+                <span>{{ locale.t('social.advisor.kpiSubs') }}</span>
+                <strong>{{ snap.followersOrSubscribers > 0 ? locale.num(snap.followersOrSubscribers) : locale.t('social.advisor.hidden') }}</strong>
               </div>
               <div class="kpi-tile">
-                <span>30-Day Views</span>
-                <strong>{{ snap.totalViewsLast30Days | number }}</strong>
+                <span>{{ locale.t('social.advisor.kpiViews') }}</span>
+                <strong>{{ locale.num(snap.totalViewsLast30Days) }}</strong>
               </div>
               <div class="kpi-tile">
-                <span>Avg Views / Video</span>
-                <strong>{{ snap.avgViewsPerRecentVideo | number }}</strong>
+                <span>{{ locale.t('social.advisor.kpiAvgViews') }}</span>
+                <strong>{{ locale.num(snap.avgViewsPerRecentVideo) }}</strong>
               </div>
               <div class="kpi-tile">
-                <span>Shorts / Long Mix</span>
-                <strong>{{ snap.shortsCount }} Shorts • {{ snap.longFormCount }} Long</strong>
+                <span>{{ locale.t('social.advisor.kpiMix') }}</span>
+                <strong>{{ locale.t('social.advisor.mixValue', { shorts: locale.num(snap.shortsCount), long: locale.num(snap.longFormCount) }) }}</strong>
               </div>
               <div class="kpi-tile">
-                <span>Upload Cadence</span>
-                <strong>{{ snap.uploadsPerWeek }}/wk • {{ snap.avgTitleLength }}c titles</strong>
+                <span>{{ locale.t('social.advisor.kpiCadence') }}</span>
+                <strong>{{ locale.t('social.advisor.cadenceValue', { perWeek: locale.num(snap.uploadsPerWeek, 1), titleLen: locale.num(snap.avgTitleLength, 0) }) }}</strong>
               </div>
               <div class="kpi-tile">
-                <span>Est. Revenue</span>
-                <strong>\${{ snap.estimatedMonthlyRevenue | number:'1.0-0' }}/mo (\${{ snap.estimatedRpmUsd }} RPM)</strong>
+                <span>{{ locale.t('social.advisor.kpiRevenue') }}</span>
+                <strong>{{ locale.t('social.advisor.revenueValue', { amount: locale.usd(snap.estimatedMonthlyRevenue, 0), rpm: locale.usd(snap.estimatedRpmUsd, 2) }) }}</strong>
               </div>
             </div>
           }
@@ -166,15 +163,15 @@ import {
         @if (audit.scorePillars?.length) {
           <div class="section-block">
             <div class="section-head">
-              <h2>📊 5-Pillar Channel Health Breakdown</h2>
-              <span class="section-sub">Scored from live recent uploads, cadence, metadata & conversion signals</span>
+              <h2><span aria-hidden="true">📊</span> {{ locale.t('social.advisor.pillarsTitle') }}</h2>
+              <span class="section-sub">{{ locale.t('social.advisor.pillarsSub') }}</span>
             </div>
             <div class="pillars-grid">
               @for (p of audit.scorePillars; track p.key) {
                 <div class="pillar-card">
                   <div class="pillar-top">
-                    <span class="pillar-label">{{ p.label }}</span>
-                    <span class="pillar-score" [attr.data-status]="p.status.toLowerCase()">{{ p.score }}/100</span>
+                    <span class="pillar-label">{{ locale.t('social.advisor.pillar.' + p.key, p.label) }}</span>
+                    <span class="pillar-score" [attr.data-status]="p.status.toLowerCase()">{{ locale.num(p.score) }}/{{ locale.num(100) }}</span>
                   </div>
                   <div class="progress-track">
                     <div class="progress-fill" [style.width.%]="p.score" [attr.data-status]="p.status.toLowerCase()"></div>
@@ -190,25 +187,25 @@ import {
         @if (audit.detectedIssues?.length) {
           <div class="section-block">
             <div class="section-head">
-              <h2>🩺 Detected Channel Issues & Instant Fixes</h2>
-              <span class="section-sub">{{ audit.detectedIssues!.length }} actionable items spotted — fix in-app or copy targeted AI prompt</span>
+              <h2><span aria-hidden="true">🩺</span> {{ locale.t('social.advisor.issuesTitle') }}</h2>
+              <span class="section-sub">{{ locale.t('social.advisor.issuesSub', { count: locale.num(audit.detectedIssues!.length) }) }}</span>
             </div>
             <div class="issues-grid">
               @for (issue of audit.detectedIssues; track issue.id) {
                 <div class="issue-card" [attr.data-severity]="issue.severity.toLowerCase()">
                   <div class="issue-top">
-                    <span class="sev-badge" [attr.data-severity]="issue.severity.toLowerCase()">{{ issue.severity }}</span>
+                    <span class="sev-badge" [attr.data-severity]="issue.severity.toLowerCase()">{{ locale.t('social.advisor.severity.' + issue.severity.toLowerCase(), issue.severity) }}</span>
                     <span class="issue-cat">{{ issue.category }}</span>
                   </div>
                   <h3>{{ issue.title }}</h3>
                   <p class="issue-evidence">{{ issue.evidence }}</p>
-                  <div class="issue-impact">Expected Impact: <strong>{{ issue.impactEstimate }}</strong></div>
+                  <div class="issue-impact">{{ locale.t('social.advisor.expectedImpact') }} <strong>{{ issue.impactEstimate }}</strong></div>
                   <div class="issue-actions">
                     <button type="button" class="btn-fix" (click)="triggerIssueFix(issue)">
-                      🛠️ {{ issue.fixActionLabel }}
+                      <span aria-hidden="true">🛠️</span> {{ issue.fixActionLabel }}
                     </button>
                     <button type="button" class="btn-copy" (click)="copyText(issue.fixPrompt, 'issue-' + issue.id)">
-                      {{ copiedKey() === 'issue-' + issue.id ? '✓ Prompt Copied!' : '🤖 Copy AI Fix Prompt' }}
+                      @if (copiedKey() === 'issue-' + issue.id) { {{ locale.t('social.advisor.promptCopied') }} } @else { <span aria-hidden="true">🤖</span> {{ locale.t('social.advisor.copyFixPrompt') }} }
                     </button>
                   </div>
                 </div>
@@ -230,20 +227,20 @@ import {
         <!-- Quick-Fix Metadata, Mobile Title Preview & Funnel CTA Studio -->
         <div id="fix-studio" class="section-block studio-card">
           <div class="section-head">
-            <h2>🛠️ Quick-Fix Packaging & Funnel Studio</h2>
-            <span class="section-sub">Rewrite weak video titles with mobile 55-char safety check and copy funnel-ready description & pinned comment blocks</span>
+            <h2><span aria-hidden="true">🛠️</span> {{ locale.t('social.advisor.studioTitle') }}</h2>
+            <span class="section-sub">{{ locale.t('social.advisor.studioSub') }}</span>
           </div>
 
           <div class="studio-grid">
             <!-- Left: Title Optimizer -->
             <div class="studio-pane">
               <div class="pane-head">
-                <h3>1. Mobile Title & Hook Rewriter</h3>
+                <h3>{{ locale.t('social.advisor.titleRewriter') }}</h3>
                 @if (audit.videoAudits?.length) {
-                  <select class="compact-select" (change)="pickVideoForFix($event)" aria-label="Video to fix">
+                  <select class="compact-select" (change)="pickVideoForFix($event)" [attr.aria-label]="locale.t('social.advisor.videoToFix')">
                     @for (v of audit.videoAudits; track v.videoId) {
                       <option [value]="v.videoId" [selected]="v.videoId === activeVideoFix()?.videoId">
-                        {{ v.performanceTag }}: {{ v.title.slice(0, 44) }}{{ v.title.length > 44 ? '...' : '' }}
+                        {{ perfLabel(v.performanceTag) }}: {{ v.title.slice(0, 44) }}{{ v.title.length > 44 ? '...' : '' }}
                       </option>
                     }
                   </select>
@@ -251,9 +248,9 @@ import {
               </div>
 
               <label class="field-label" for="advisor-draft-title">
-                Draft Title
+                {{ locale.t('social.advisor.draftTitle') }}
                 <span class="char-counter" [class.over]="draftTitle().length > 55">
-                  {{ draftTitle().length }} / 55 mobile safe chars
+                  {{ locale.t('social.advisor.charCounter', { count: locale.num(draftTitle().length) }) }}
                 </span>
               </label>
               <input
@@ -261,31 +258,31 @@ import {
                 type="text"
                 [ngModel]="draftTitle()"
                 (ngModelChange)="draftTitle.set($event)"
-                placeholder="Enter a curiosity-driven title under 55 chars..."
+                [placeholder]="locale.t('social.advisor.titlePlaceholder')"
                 class="studio-input" />
 
               <div class="mobile-preview-box">
-                <span class="preview-label">📱 Mobile YouTube Feed Preview</span>
-                <div class="mobile-title-sim">{{ mobilePreviewTitle() }}</div>
+                <span class="preview-label"><span aria-hidden="true">📱</span> {{ locale.t('social.advisor.mobilePreview') }}</span>
+                <div class="mobile-title-sim">{{ mobilePreviewTitle() || locale.t('social.advisor.previewEmpty') }}</div>
                 @if (draftTitle().length > 55) {
-                  <small class="warn-hint">⚠️ Words after 55 characters are cut off on mobile browse feeds.</small>
+                  <small class="warn-hint"><span aria-hidden="true">⚠️</span> {{ locale.t('social.advisor.cutWarning') }}</small>
                 } @else {
-                  <small class="ok-hint">✓ Full hook visible on mobile and desktop!</small>
+                  <small class="ok-hint">{{ locale.t('social.advisor.fullVisible') }}</small>
                 }
               </div>
 
               <div class="studio-btn-row">
                 @if (activeVideoFix()?.suggestedTitleRewrite) {
                   <button type="button" class="btn-secondary-sm" (click)="applySuggestedRewrite()">
-                    ✨ Load Auto-Draft Title
+                    <span aria-hidden="true">✨</span> {{ locale.t('social.advisor.loadAutoDraft') }}
                   </button>
                 }
                 <button type="button" class="btn-primary-sm" (click)="copyText(draftTitle(), 'fixed-title')">
-                  {{ copiedKey() === 'fixed-title' ? '✓ Title Copied!' : '📋 Copy Fixed Title' }}
+                  @if (copiedKey() === 'fixed-title') { {{ locale.t('social.advisor.titleCopied') }} } @else { <span aria-hidden="true">📋</span> {{ locale.t('social.advisor.copyTitle') }} }
                 </button>
                 @if (activeVideoFix()?.fixPrompt) {
-                  <button type="button" class="btn-secondary-sm" (click)="loadPromptText(activeVideoFix()!.fixPrompt, 'Custom Video Fix Prompt')">
-                    🤖 Send to AI Prompt Studio
+                  <button type="button" class="btn-secondary-sm" (click)="loadPromptText(activeVideoFix()!.fixPrompt, 'social.advisor.customPrompt')">
+                    <span aria-hidden="true">🤖</span> {{ locale.t('social.advisor.sendToStudio') }}
                   </button>
                 }
               </div>
@@ -293,8 +290,8 @@ import {
 
             <!-- Right: Description & Pinned Comment Fixer -->
             <div class="studio-pane">
-              <h3>2. Description Funnel & Pinned Comment</h3>
-              <label class="field-label" for="advisor-draft-description">Description CTA Block (Paste at top of video description)</label>
+              <h3>{{ locale.t('social.advisor.descTitle') }}</h3>
+              <label class="field-label" for="advisor-draft-description">{{ locale.t('social.advisor.descLabel') }}</label>
               <textarea
                 id="advisor-draft-description"
                 rows="4"
@@ -303,12 +300,12 @@ import {
                 class="studio-textarea"></textarea>
               <div class="studio-btn-row mb-sm">
                 <button type="button" class="btn-primary-sm" (click)="copyText(draftDescription(), 'fixed-desc')">
-                  {{ copiedKey() === 'fixed-desc' ? '✓ Description Copied!' : '📋 Copy Description Block' }}
+                  @if (copiedKey() === 'fixed-desc') { {{ locale.t('social.advisor.descCopied') }} } @else { <span aria-hidden="true">📋</span> {{ locale.t('social.advisor.copyDesc') }} }
                 </button>
-                <a routerLink="/funnel" class="btn-secondary-sm">🔗 Generate Tracked URL</a>
+                <a routerLink="/funnel" class="btn-secondary-sm"><span aria-hidden="true">🔗</span> {{ locale.t('social.advisor.trackedUrl') }}</a>
               </div>
 
-              <label class="field-label" for="advisor-draft-comment">Engagement Pinned Comment</label>
+              <label class="field-label" for="advisor-draft-comment">{{ locale.t('social.advisor.commentLabel') }}</label>
               <textarea
                 id="advisor-draft-comment"
                 rows="2"
@@ -317,7 +314,7 @@ import {
                 class="studio-textarea"></textarea>
               <div class="studio-btn-row">
                 <button type="button" class="btn-primary-sm" (click)="copyText(draftPinnedComment(), 'fixed-comment')">
-                  {{ copiedKey() === 'fixed-comment' ? '✓ Comment Copied!' : '📋 Copy Pinned Comment' }}
+                  @if (copiedKey() === 'fixed-comment') { {{ locale.t('social.advisor.commentCopied') }} } @else { <span aria-hidden="true">📋</span> {{ locale.t('social.advisor.copyComment') }} }
                 </button>
               </div>
             </div>
@@ -328,19 +325,19 @@ import {
         @if (audit.videoAudits?.length) {
           <div class="section-block">
             <div class="section-head">
-              <h2>🎬 Recent Uploads Diagnostic Audit</h2>
-              <span class="section-sub">Click "Fix Title" or "Prompt" on any video to optimize underperforming packaging</span>
+              <h2><span aria-hidden="true">🎬</span> {{ locale.t('social.advisor.uploadsTitle') }}</h2>
+              <span class="section-sub">{{ locale.t('social.advisor.uploadsSub') }}</span>
             </div>
-            <div class="table-card" role="region" aria-label="Recent uploads diagnostic audit" tabindex="0">
+            <div class="table-card" role="region" [attr.aria-label]="locale.t('social.advisor.uploadsAria')" tabindex="0">
               <table class="audit-table">
                 <thead>
                   <tr>
-                    <th scope="col">Video</th>
-                    <th scope="col">Format</th>
-                    <th scope="col">Views (vs Avg)</th>
-                    <th scope="col">SEO Signals</th>
-                    <th scope="col">Diagnosis</th>
-                    <th scope="col">Fix Actions</th>
+                    <th scope="col">{{ locale.t('social.advisor.colVideo') }}</th>
+                    <th scope="col">{{ locale.t('social.advisor.colFormat') }}</th>
+                    <th scope="col">{{ locale.t('social.advisor.colViews') }}</th>
+                    <th scope="col">{{ locale.t('social.advisor.colSeo') }}</th>
+                    <th scope="col">{{ locale.t('social.advisor.colDiagnosis') }}</th>
+                    <th scope="col">{{ locale.t('social.advisor.colActions') }}</th>
                   </tr>
                 </thead>
                 <tbody>
@@ -349,33 +346,33 @@ import {
                       <td class="vid-cell">
                         <div class="vid-title-wrap">
                           <a [href]="v.url" target="_blank" rel="noopener noreferrer" class="vid-link">{{ v.title }}</a>
-                          <small>{{ v.publishedAt | date:'mediumDate' }}</small>
+                          <small>{{ locale.date(v.publishedAt) }}</small>
                         </div>
                       </td>
                       <td>
-                        <span class="fmt-pill" [class.short]="v.isShort">{{ v.isShort ? 'Short' : 'Video' }}</span>
+                        <span class="fmt-pill" [class.short]="v.isShort">{{ locale.t(v.isShort ? 'social.advisor.short' : 'social.advisor.video') }}</span>
                       </td>
                       <td>
                         <div class="views-cell">
-                          <strong>{{ v.views | number }}</strong>
+                          <strong>{{ locale.num(v.views) }}</strong>
                           <span class="perf-tag" [attr.data-perf]="v.performanceTag.toLowerCase()">
-                            {{ v.performanceTag }} ({{ (v.viewRatioVsAvg * 100) | number:'1.0-0' }}%)
+                            {{ perfLabel(v.performanceTag) }} ({{ locale.num(v.viewRatioVsAvg * 100, 0) }}%)
                           </span>
                         </div>
                       </td>
                       <td>
                         <div class="seo-chips">
-                          <span class="seo-chip" [class.bad]="v.titleLength > 58">{{ v.titleLength }} chars</span>
+                          <span class="seo-chip" [class.bad]="v.titleLength > 58">{{ locale.t('social.advisor.chars', { count: locale.num(v.titleLength) }) }}</span>
                           <span class="seo-chip" [class.bad]="!v.hasDescriptionLink">
-                            {{ v.hasDescriptionLink ? '✓ Link' : '✗ No Link' }}
+                            {{ locale.t(v.hasDescriptionLink ? 'social.advisor.hasLink' : 'social.advisor.noLink') }}
                           </span>
                         </div>
                       </td>
                       <td class="diag-note">{{ v.diagnosticNote }}</td>
                       <td>
                         <div class="row-actions">
-                          <button type="button" class="btn-xs" (click)="selectVideoFix(v)">✏️ Fix Title</button>
-                          <button type="button" class="btn-xs ai" (click)="loadPromptText(v.fixPrompt, 'Optimize: ' + v.title)">🤖 Prompt</button>
+                          <button type="button" class="btn-xs" (click)="selectVideoFix(v)"><span aria-hidden="true">✏️</span> {{ locale.t('social.advisor.fixTitle') }}</button>
+                          <button type="button" class="btn-xs ai" (click)="loadPromptText(v.fixPrompt, 'social.advisor.optimizePrompt', { title: v.title })"><span aria-hidden="true">🤖</span> {{ locale.t('social.advisor.prompt') }}</button>
                         </div>
                       </td>
                     </tr>
@@ -390,11 +387,11 @@ import {
         @if (audit.promptTemplates?.length) {
           <div id="prompt-studio" class="section-block prompt-studio-card">
             <div class="section-head">
-              <h2>🤖 Personalized AI Growth Prompt Studio</h2>
-              <span class="section-sub">Copy-paste ready prompts pre-injected with your real metrics, titles & keywords — use in Gemini, ChatGPT, or Claude</span>
+              <h2><span aria-hidden="true">🤖</span> {{ locale.t('social.advisor.promptStudioTitle') }}</h2>
+              <span class="section-sub">{{ locale.t('social.advisor.promptStudioSub') }}</span>
             </div>
 
-            <div class="prompt-tabs" role="group" aria-label="Prompt templates">
+            <div class="prompt-tabs" role="group" [attr.aria-label]="locale.t('social.advisor.promptTemplatesAria')">
               @for (pt of audit.promptTemplates; track pt.id) {
                 <button
                   type="button"
@@ -412,17 +409,17 @@ import {
             <div class="prompt-editor-box">
               <div class="prompt-meta-row">
                 <div>
-                  <strong>{{ activePromptTitle() }}</strong>
-                  <p class="prompt-desc">{{ activePromptDesc() }}</p>
+                  <strong>{{ locale.t(activePromptTitle(), activePromptParams()) }}</strong>
+                  <p class="prompt-desc">{{ locale.t(activePromptDesc()) }}</p>
                 </div>
                 <button type="button" class="btn-copy-lg" (click)="copyText(editablePromptText(), 'studio-prompt')">
-                  {{ copiedKey() === 'studio-prompt' ? '✓ Copied to Clipboard!' : '📋 Copy Full Prompt' }}
+                  @if (copiedKey() === 'studio-prompt') { {{ locale.t('social.advisor.copiedClipboard') }} } @else { <span aria-hidden="true">📋</span> {{ locale.t('social.advisor.copyFullPrompt') }} }
                 </button>
               </div>
               <textarea
                 id="advisor-prompt-text"
                 rows="10"
-                aria-label="AI prompt text"
+                [attr.aria-label]="locale.t('social.advisor.promptTextAria')"
                 [ngModel]="editablePromptText()"
                 (ngModelChange)="editablePromptText.set($event)"
                 class="prompt-textarea"></textarea>
@@ -432,26 +429,26 @@ import {
 
         <!-- Priority Suggestions Grid -->
         <div class="suggestions-section">
-          <h2>🎯 Strategic Growth Playbook</h2>
+          <h2><span aria-hidden="true">🎯</span> {{ locale.t('social.advisor.playbookTitle') }}</h2>
           <div class="suggestions-grid">
             @for (sugg of audit.prioritySuggestions; track sugg.id) {
               <div class="sugg-card">
                 <div class="sugg-header">
                   <span class="sugg-category">{{ sugg.category }}</span>
                   <span class="impact-badge" [attr.data-impact]="sugg.impact.toLowerCase()">
-                    {{ sugg.impact }} Impact
+                    {{ locale.t('social.advisor.impact', { level: impactLabel(sugg.impact) }) }}
                   </span>
                 </div>
                 <h3>{{ sugg.title }}</h3>
                 <p class="sugg-desc">{{ sugg.description }}</p>
 
                 <div class="action-box">
-                  <strong>Action Required:</strong>
+                  <strong>{{ locale.t('social.advisor.actionRequired') }}</strong>
                   <span>{{ sugg.actionItem }}</span>
                 </div>
 
                 <div class="gain-chip">
-                  Estimated Gain: <strong>{{ sugg.estimatedGain }}</strong>
+                  {{ locale.t('social.advisor.estimatedGain') }} <strong>{{ sugg.estimatedGain }}</strong>
                 </div>
               </div>
             }
@@ -461,12 +458,12 @@ import {
         <!-- Algorithmic Timing & Keywords Row -->
         <div class="meta-advisor-row">
           <div class="meta-card">
-            <h3>⏰ Optimal Upload Time Windows</h3>
-            <p class="meta-sub">Based on regional subscriber activity peaks:</p>
+            <h3><span aria-hidden="true">⏰</span> {{ locale.t('social.advisor.timesTitle') }}</h3>
+            <p class="meta-sub">{{ locale.t('social.advisor.timesSub') }}</p>
             <ul class="time-list">
               @for (time of audit.bestUploadTimes; track time) {
                 <li>
-                  <span class="clock-icon">🕒</span>
+                  <span class="clock-icon" aria-hidden="true">🕒</span>
                   <span>{{ time }}</span>
                 </li>
               }
@@ -474,8 +471,8 @@ import {
           </div>
 
           <div class="meta-card">
-            <h3>🔥 High-Demand SEO Keywords & Tags</h3>
-            <p class="meta-sub">Click any tag to copy it cleanly into your video tags or prompt:</p>
+            <h3><span aria-hidden="true">🔥</span> {{ locale.t('social.advisor.keywordsTitle') }}</h3>
+            <p class="meta-sub">{{ locale.t('social.advisor.keywordsSub') }}</p>
             <div class="tag-cloud">
               @for (kw of audit.highDemandKeywords; track kw) {
                 <button type="button" class="kw-tag" (click)="copyText('#' + kw, 'kw-' + kw)">
@@ -622,7 +619,9 @@ export class ChannelAdvisorComponent implements OnInit {
   readonly auditResult = signal<ChannelAuditResult | null>(null);
   readonly auditing = signal(false);
   readonly savingChannel = signal(false);
+  /** Banner text as a translation key (or an API message shown as-is) + params. */
   readonly statusBanner = signal('');
+  readonly statusParams = signal<TranslationParams>({});
   readonly statusIsError = signal(false);
   readonly copiedKey = signal('');
   readonly copyAnnouncement = signal('');
@@ -638,12 +637,13 @@ export class ChannelAdvisorComponent implements OnInit {
   // AI Prompt Studio signals
   readonly selectedPromptId = signal('');
   readonly activePromptTitle = signal('');
+  readonly activePromptParams = signal<TranslationParams>({});
   readonly activePromptDesc = signal('');
   readonly editablePromptText = signal('');
 
   readonly mobilePreviewTitle = computed(() => {
     const t = this.draftTitle().trim();
-    if (!t) return 'Enter a title draft above to test the 55-char mobile cutoff...';
+    if (!t) return '';
     return t.length > 55 ? t.slice(0, 52) + '...' : t;
   });
 
@@ -697,10 +697,10 @@ export class ChannelAdvisorComponent implements OnInit {
   }
 
   healthLabel(score: number): string {
-    if (score >= 85) return 'Excellent';
-    if (score >= 70) return 'Strong';
-    if (score >= 55) return 'Moderate';
-    return 'Needs Attention';
+    if (score >= 85) return this.locale.t('social.advisor.health.excellent');
+    if (score >= 70) return this.locale.t('social.advisor.health.strong');
+    if (score >= 55) return this.locale.t('social.advisor.health.moderate');
+    return this.locale.t('social.advisor.health.attention');
   }
 
   runAudit(forceLiveLookup = false): void {
@@ -725,7 +725,7 @@ export class ChannelAdvisorComponent implements OnInit {
         error: () => {
           this.auditing.set(false);
           this.statusIsError.set(true);
-          this.statusBanner.set('Could not load the audit for this saved channel right now. Please try again.');
+          this.setStatus('social.advisor.savedAuditError');
           this.flagInitialLoadFailure();
         }
       });
@@ -743,7 +743,7 @@ export class ChannelAdvisorComponent implements OnInit {
           error: () => {
             this.auditing.set(false);
             this.statusIsError.set(true);
-            this.statusBanner.set('Could not run live lookup for that handle right now. Check the @handle spelling and try again.');
+            this.setStatus('social.advisor.lookupError');
             this.flagInitialLoadFailure();
           }
         });
@@ -764,20 +764,17 @@ export class ChannelAdvisorComponent implements OnInit {
       next: (saved) => {
         this.savingChannel.set(false);
         this.statusIsError.set(false);
-        this.statusBanner.set(`Saved "${saved.channelName}" to your private workspace.`);
+        this.setStatus('social.advisor.savedChannel', { name: saved.channelName });
         this.channels.update(prev => [saved, ...prev.filter(c => c.id !== saved.id)]);
       },
       error: (err) => {
         this.savingChannel.set(false);
         this.statusIsError.set(true);
         if (err?.status === 401) {
-          this.statusBanner.set(
-            err?.error?.message ||
-            'Session could not be verified (HTTP 401). Sign out & back in via SSO, or ensure Jwt__SigningKey on social-analytics-api matches admin-api.'
-          );
+          this.setStatus(err?.error?.message || 'social.common.session401');
           return;
         }
-        this.statusBanner.set(err?.error?.message || 'Could not save channel to workspace.');
+        this.setStatus(err?.error?.message || 'social.advisor.saveFailed');
       }
     });
   }
@@ -823,14 +820,17 @@ export class ChannelAdvisorComponent implements OnInit {
   selectPromptTemplate(pt: AiPromptTemplate): void {
     this.selectedPromptId.set(pt.id);
     this.activePromptTitle.set(pt.title);
+    this.activePromptParams.set({});
     this.activePromptDesc.set(pt.description);
     this.editablePromptText.set(pt.promptText);
   }
 
-  loadPromptText(text: string, title: string): void {
+  /** `title` is a translation key (with `params`) or server text shown as-is. */
+  loadPromptText(text: string, title: string, params: TranslationParams = {}): void {
     this.selectedPromptId.set('custom');
     this.activePromptTitle.set(title);
-    this.activePromptDesc.set('Loaded from channel issue/video diagnosis — customize freely and copy.');
+    this.activePromptParams.set(params);
+    this.activePromptDesc.set('social.advisor.customPromptDesc');
     this.editablePromptText.set(text);
     document.getElementById('prompt-studio')?.scrollIntoView({ behavior: 'smooth' });
   }
@@ -850,7 +850,7 @@ export class ChannelAdvisorComponent implements OnInit {
     clipboard.writeText(text).then(
       () => {
         this.copiedKey.set(key);
-        this.copyAnnouncement.set('Copied to clipboard.');
+        this.copyAnnouncement.set('social.advisor.copied');
         setTimeout(() => {
           if (this.copiedKey() === key) this.copiedKey.set('');
           this.copyAnnouncement.set('');
@@ -862,7 +862,22 @@ export class ChannelAdvisorComponent implements OnInit {
 
   private announceCopyFailure(): void {
     this.statusIsError.set(true);
-    this.statusBanner.set('Copy failed — your browser blocked clipboard access. Select the text and copy it manually.');
+    this.setStatus('social.advisor.copyFailed');
+  }
+
+  private setStatus(key: string, params: TranslationParams = {}): void {
+    this.statusParams.set(params);
+    this.statusBanner.set(key);
+  }
+
+  /** Localized label for the server's performance tag codes. */
+  perfLabel(tag: string): string {
+    return this.locale.t('social.advisor.perf.' + (tag || '').toLowerCase(), tag);
+  }
+
+  /** Localized label for the server's High/Medium/Low impact codes. */
+  impactLabel(impact: string): string {
+    return this.locale.t('social.advisor.impact.' + (impact || '').toLowerCase(), impact);
   }
 
   private loadBenchmarkAudit(platform: SocialPlatform): void {
@@ -876,7 +891,7 @@ export class ChannelAdvisorComponent implements OnInit {
   /** Only replaces the skeleton with an error when there is no audit on screen yet. */
   private flagInitialLoadFailure(): void {
     if (!this.auditResult()) {
-      this.loadError.set('The growth audit service is not responding right now. Check your connection and try again.');
+      this.loadError.set('social.advisor.loadErrorBody');
     }
   }
 
